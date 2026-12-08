@@ -45,3 +45,38 @@ test('isolated rooms, duplicate team rejection, malformed records, and reassignm
  assert.equal(save(s,1,{test:'protein',results:['yes','no'],guesses:['','no'],req:D}),'invalid');
  assert.equal(save(s,1,{test:'__proto__',results:['yes','no'],guesses:['yes','no'],req:D}),'invalid');
 });
+
+test('named teams use independent IDs and do not expose first names in the shared snapshot', async () => {
+ const {parseNames,labelFor,ident}=await import('./core.js');
+ assert.deepEqual(parseNames(' נועה, אורי '),['נועה','אורי']);
+ assert.equal(parseNames('משה כהן'),null);
+ assert.equal(parseNames('אורי, '),null);
+ assert.equal(parseNames('<img>'),null);
+ const room=newRoom('MN478F');
+ const a=ident(),b=ident();
+ for(const team of [a,b]){
+  assert.equal(register(room,{team,foods:['bread','apple'],names:'נועה, אורי',token:ident()}),null);
+ }
+ const view=publicState(room);
+ assert.deepEqual(view.teams,[a,b]);
+ assert.equal(labelFor(b,view.teams),'דיווח 2');
+ assert.deepEqual(room.teams[b].names,['נועה','אורי']);
+ assert.doesNotMatch(JSON.stringify(view),/נועה|אורי|token|names/);
+});
+
+test('only paired teacher and enrolled device can decrypt named payloads',async()=>{
+ const {box,unbox,createPair,shared,readPrivate,publicValid,joinSecret,validInvite}=await import('./secure.js');
+ const [owner,student,outsider]=await Promise.all([createPair(),createPair(),createPair()]);
+ assert(publicValid(owner.pub));
+ assert(validInvite({code:'MN478F',secret:joinSecret(),pub:owner.pub}));
+ const [out,inbound,wrong]=await Promise.all([
+  shared(await readPrivate(student.privateJwk),owner.pub),
+  shared(await readPrivate(owner.privateJwk),student.pub),
+  shared(await readPrivate(outsider.privateJwk),student.pub)
+ ]);
+ const cipher=await box(out,{names:'נועה, אורי'},'session|student');
+ assert.doesNotMatch(cipher,/נועה|אורי/);
+ assert.deepEqual(await unbox(inbound,cipher,'session|student'),{names:'נועה, אורי'});
+ await assert.rejects(unbox(wrong,cipher,'session|student'));
+ await assert.rejects(unbox(inbound,cipher,'session|host'));
+});
