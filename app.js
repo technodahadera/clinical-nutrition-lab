@@ -1,3 +1,4 @@
+import {OVERVIEW_ART,STEPS_ART,COMPARE_STEP,stageVisual} from './visual-guide.js?v=1';
 import {RelayPeer} from './relay.js?v=roles1';
 import {createPair,digestHex,joinSecret,validInvite} from './secure.js?v=roles1';
 import {ACCESS_HASH} from './access.js?v=roles1';
@@ -9,7 +10,7 @@ const teacherPage=document.body.dataset.role==='teacher', slot=teacherPage?'acti
 const incoming=fragment.get('join')?.split('.')||[];
 const inviteCandidate={code:incoming[0],secret:incoming[1],pub:incoming[2]};
 const studentInvite=!teacherPage&&validInvite(inviteCandidate)?inviteCandidate:null;
-let teacherOpen=false, showRoster=false, opening=false;
+let teacherOpen=false, showRoster=true, showProjectedNames=false, opening=false;
 const $=(id)=>document.getElementById(id);
 const esc=(x)=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn=(label,act,kind='secondary',extra='')=>`<button class="btn ${kind}" type="button" data-action="${act}" ${extra}>${label}</button>`;
@@ -26,7 +27,8 @@ const persist=(x,d)=>{try{localStorage.setItem(key+x,JSON.stringify(d));return t
 const coachMsg={idle:'ממתינים לפתיחת סבב',starting:'מתחברים…',online:'מחובר',offline:'נותק · מתחברים מחדש',busy:'אין חיבור כרגע',taken:'לא ניתן להירשם לסבב'};
 const status=(kind='')=>tag(coachMsg[net]||coachMsg.idle,net==='online'?'good':kind||'warn');
 const roomLnk=()=>{const x=new URL('students.html',location.href);x.hash='join='+[room,host.access.secret,host.access.pub].join('.');return x.href;};
-const displayNames=(t)=>screen==='host'&&showRoster&&!project&&host?.teams[t]?.names?.length?host.teams[t].names.join(', '):labelFor(t,snap.teams);
+const namesVisible=()=>teacherPage&&teacherOpen&&screen==='host'&&(project?showProjectedNames:showRoster);
+const displayNames=(t)=>namesVisible()&&host?.teams[t]?.names?.length?host.teams[t].names.join(', '):labelFor(t,snap.teams);
 let screen=teacherPage?'locked':studentInvite?'join':'home', tab='research', mode=studentInvite?'live':'', room='', net='idle', host=null, draft=null, snap={records:[],teams:[],revision:-1}, peer=null, conn=null, peers=new Map(), initTimer=0, retryTimer=0, noticeTimer=0, gen=0, currentTest='', stage=0, step=0, project=false, joinOptions={};
 let draftKey='';
 function notify(msg){clearTimeout(noticeTimer);toast.textContent=msg;toast.hidden=false;noticeTimer=setTimeout(()=>toast.hidden=true,5200);}
@@ -150,7 +152,7 @@ async function startRoom(code){
  try{
   const current=load('host:'+code,null)||newRoom(code);
   if(!current.access){const pair=await createPair();current.access={...pair,secret:joinSecret()};}
-  mode='live';room=code;host=current;screen='host';tab='board';project=false;showRoster=false;saveHost();active({role:'host',code});snap=publicState(host);render();focusTop();startHost();
+  mode='live';room=code;host=current;screen='host';tab='board';project=false;showRoster=true;showProjectedNames=false;saveHost();active({role:'host',code});snap=publicState(host);render();focusTop();startHost();
  }catch{notify('לא ניתן לפתוח את הסבב המאובטח. נסו לרענן את העמוד.');}
  finally{opening=false;}
 }
@@ -173,14 +175,14 @@ function welcome(){
 function join(){
  return `<section class="hero compact"><div class="hero-copy"><p class="eyebrow">כניסת צוות · משימת החקר</p><h1>קחו את שני המזונות שקיבלתם</h1><p>בכל בדיקה העלו השערה לכל מזון, בדקו בכלים נפרדים והשוו לביקורות לפני שתשמרו. התחילו בכתם השומן כדי שהנייר יתייבש בזמן שתמשיכו.</p></div><img src="assets/visual-0.webp" alt="מגש המזונות של המעבדה"></section>
  <section class="panel"><h2>${mode==='demo'?'פתיחת תרגול':'הרשמה ובחירת דגימות'}</h2><form id="joinForm" class="stack">
- <label for="names">השמות הפרטיים של חברי הצוות</label><input id="names" aria-describedby="names-help" maxlength="100" autocomplete="off" spellcheck="false" placeholder="למשל: נועה, אורי" value="${esc(joinOptions.names||'')}" required><small id="names-help">עד חמישה שמות פרטיים, מופרדים בפסיקים. בלי שמות משפחה. השמות לא מוצגים בטבלת התלמידים או במצב הקרנה.</small>
+ <label for="names">השמות הפרטיים של חברי הצוות</label><input id="names" aria-describedby="names-help" maxlength="100" autocomplete="off" spellcheck="false" placeholder="למשל: נועה, אורי" value="${esc(joinOptions.names||'')}" required><small id="names-help">עד חמישה שמות פרטיים, מופרדים בפסיקים. בלי שמות משפחה. השמות לא מוצגים בטבלת התלמידים. בכיתה, המדריך יכול לבחור אם להציג אותם על המסך.</small>
  <div class="fieldrow"><label>מזון א׳<select id="foodA" required>${foodOptions(joinOptions.a||'')}</select></label><label>מזון ב׳<select id="foodB" required>${foodOptions(joinOptions.b||'')}</select></label></div>
  ${formErr}<div class="row"><button type="submit" class="btn">להתחלת החקר</button>${btn('חזרה','home')}</div></form>
  <div class="notice warn"><strong>בטיחות לפני הכול:</strong> לא טועמים מהדגימות. עובדים בכלים נפרדים ומסומנים, לפי כללי המעבדה ובפיקוח המדריך. החימום נעשה בפיקוח ישיר של המדריך בלבד.</div></section>`;
 }
 function coach(){
  const last=load('lastHost','');const archive=load('recentHosts',[]).filter(x=>ROOM.test(x)&&x!==last);
- return `<section class="panel lab-top"><p class="eyebrow">למדריכים · מסך הקרנה</p><h1>פתיחת סבב כיתתי</h1><p>פתחו את המאגר במחשב הכיתה, והשאירו את הלשונית פתוחה בזמן העבודה. לתלמידים מספיק לסרוק את ה־QR, להזין שמות פרטיים ולבחור שני מזונות.</p><div class="actions">${btn('פתיחת סבב חדש','newRoom','primary')}${ROOM.test(last)?btn(`חזרה לסבב ${esc(last)}`,'resume'):''}</div><div class="notice">השמות הפרטיים נשמרים בדפדפן המדריך ומוסתרים במצב הקרנה. אפשר להוריד גיבוי CSV.</div>${archive.length?`<details><summary>סבבים שמורים נוספים</summary><div class="actions">${archive.map(x=>btn(`סבב ${x}`,'resumeCode:'+x)).join('')}</div></details>`:''}</section>`;
+ return `<section class="panel lab-top"><p class="eyebrow">למדריכים · מסך הקרנה</p><h1>פתיחת סבב כיתתי</h1><p>פתחו את המאגר במחשב הכיתה, והשאירו את הלשונית פתוחה בזמן העבודה. לתלמידים מספיק לסרוק את ה־QR, להזין שמות פרטיים ולבחור שני מזונות.</p><div class="actions">${btn('פתיחת סבב חדש','newRoom','primary')}${ROOM.test(last)?btn(`חזרה לסבב ${esc(last)}`,'resume'):''}</div><div class="notice">השמות הפרטיים נשמרים בדפדפן המדריך. במצב הקרנה הם מוסתרים עד שתבחרו להציג אותם. אפשר להוריד גיבוי CSV.</div>${archive.length?`<details><summary>סבבים שמורים נוספים</summary><div class="actions">${archive.map(x=>btn(`סבב ${x}`,'resumeCode:'+x)).join('')}</div></details>`:''}</section>`;
 }
 function tabs(){return `<nav class="subnav" aria-label="ניווט במעבדה">${[['research','בדיקות'],['board','מאגר כיתתי'],['meal','משימת ארוחות']].map(([a,n])=>`<button type="button" data-action="nav:${a}" class="${tab===a||tab==='test'&&a==='research'?'active':''}" aria-current="${tab===a?'page':'false'}">${n}</button>`).join('')}${btn('יציאה','leave')}</nav>`;}
 function readyBadge(t){const d=getRecord(t.id); if(d.pending)return chip('ממתין לסנכרון','warn');if(d.saved)return chip('הושלם ✓','good');if(t.id==='fat'&&d.drying)return chip('ממתין לייבוש','warn');if(d.guesses.some(Boolean))return chip('בתהליך','info');return chip('טרם התחיל');}
@@ -191,16 +193,16 @@ function research(){
  <section class="card-grid four" id="progressCards" aria-label="בדיקות המעבדה">${cards()}</section><div class="notice">זכרו: ״לא זוהה״ פירושו שלא זיהינו את הרכיב בתנאי הבדיקה. הוא אינו הוכחה שהרכיב לא נמצא במזון.</div>
  <section class="panel"><h3>רכיבי המזון בגוף</h3><p>בכל בדיקה תמצאו המחשה קצרה. <a href="https://drive.google.com/file/d/1okTlqBX9hW5XoWAPjHAxDAxKGhZxB_ij/view?usp=drive_link" target="_blank" rel="noopener">לסרטון המבוא בדרייב</a> (נדרשת הרשאה לקובץ).</p></section>`;
 }
+function artFigure(src,alt,caption,kind=''){
+ return `<figure class="visual visual-guide ${kind}"><img src="${src}" alt="${esc(alt)}" decoding="async"><figcaption>${esc(caption)}</figcaption></figure>`;
+}
 function model(t){
- const [a,b,c]=t.model;
- const pict=t.id==='fat'?'<path d="M91 20c22 28 34 42 34 60a34 34 0 1 1-68 0c0-18 12-32 34-60Z" fill="#df9d3e"/><circle cx="81" cy="67" r="6" fill="#ffe3a1"/>':t.id==='protein'?'<path d="M61 80q7-65 42-28t39 35q-17 37-64 14" fill="none" stroke="#8060b6" stroke-width="15" stroke-linecap="round"/><circle cx="59" cy="85" r="11" fill="#d38bb6"/>':'<path d="m54 76 32-22 36 21 33-18" fill="none" stroke="#4e7b94" stroke-width="8"/><g fill="#39a78c"><circle cx="54" cy="76" r="14"/><circle cx="86" cy="54" r="14"/><circle cx="122" cy="75" r="14"/><circle cx="155" cy="57" r="14"/></g>';
- return `<figure class="visual" style="margin:0"><svg viewBox="0 0 420 165" role="img" aria-label="${[a,b,c].join(', ')}"><rect width="420" height="165" fill="#eef0fa"/><rect x="30" y="22" width="142" height="117" rx="22" fill="#fbfbff"/>${pict}<path d="M186 78h38m-13-11 13 11-13 11" fill="none" stroke="#34756d" stroke-width="3" stroke-linecap="round"/><rect x="242" y="34" width="145" height="40" rx="16" fill="#cfe9e0"/><rect x="242" y="84" width="145" height="40" rx="16" fill="#d8ede7"/><g text-anchor="middle" direction="rtl" font-family="Rubik,Arial" font-size="15" fill="#17453e"><text x="102" y="154">${a}</text><text x="316" y="59">${b}</text><text x="316" y="109">${c}</text></g></svg><figcaption style="padding:7px 11px" class="tiny muted">המחשה מושגית, לא תמונת תוצאה מהבדיקה.</figcaption></figure>`;
+ const [alt,caption]=OVERVIEW_ART[t.id];
+ return artFigure('assets/lab-visuals/'+t.id+'-0.webp',alt,caption,'visual-model');
 }
 function examImage(t,i){
- if(t.id==='fat')return `<figure class="visual" style="margin:0"><img src="assets/visual-${i+1}.webp" alt="המחשת שלב ${i+1}: ${esc(t.steps[i])}"><figcaption style="padding:7px 11px" class="tiny muted">${i===7?'מסך להזנת תוצאות לדוגמה. הזינו רק תוצאות שקיבלתם.':'המחשה לשלב '+(i+1)}</figcaption></figure>`;
- const colors=t.colors, dishes=t.id==='starch', action=i===0?'סימון דגימות':i===1?'הוספת תמיסה לפי הפרוטוקול':t.id==='sugar'&&i<=3?'עמדת חימום אצל המדריך':i===t.steps.length-1?'תיעוד נפרד לשתי הדגימות':'השוואה לביקורות';
- const instances=[['א׳',124,colors[1][0]],['ב׳',296,colors[0][0]]];
- return `<figure class="visual" style="margin:0"><svg viewBox="0 0 420 185" role="img" aria-label="${action}: דגימה א ודגימה ב בכלים נפרדים"><rect width="420" height="185" fill="#eef0fa"/><text x="210" y="29" text-anchor="middle" direction="rtl" font-family="Rubik,Arial" font-size="17" fill="#17453e">${action}</text>${instances.map(([n,x,h])=>dishes?`<ellipse cx="${x}" cy="95" rx="52" ry="35" fill="#fff" stroke="#7dad9f" stroke-width="3"/><ellipse cx="${x}" cy="98" rx="36" ry="20" fill="${i>=2?h:'#dac299'}"/><text x="${x}" y="151" text-anchor="middle" direction="rtl" font-family="Rubik" fill="#203d38">מזון ${n}</text>`:`<path d="M${x-18} 48v64a18 18 0 0 0 36 0V48" fill="#fff" stroke="#78a99d" stroke-width="3"/><path d="M${x-14} 82v28a14 14 0 0 0 28 0V82Z" fill="${i>=t.steps.length-3?h:'#cddccf'}"/><path d="M${x-24} 48h48" stroke="#497d73" stroke-width="4"/><text x="${x}" y="156" text-anchor="middle" direction="rtl" font-family="Rubik" fill="#203d38">מזון ${n}</text>`).join('')}</svg><figcaption style="padding:7px 11px" class="tiny muted">המחשה בלבד. הצבעים אינם תחזית לתוצאות שלכם.</figcaption></figure>`;
+ const [alt,caption]=STEPS_ART[t.id]?.[i]||[`המחשת שלב ${i+1}: ${t.steps[i]}`,i===7?'מסך להזנת תוצאות לדוגמה. הזינו רק תוצאות שקיבלתם.':'המחשה לשלב '+(i+1)];
+ return artFigure(stageVisual(t.id,i),alt,caption,'visual-steps');
 }
 function sectionNo(n,t){return `<h3 class="section-title"><span class="stepno">${n}</span>${t}</h3>`;}
 function gear(t){return `<section class="panel">${sectionNo(3,'מה צריך על המגש?')}${list(t.tools)}<div class="notice">ביקורת חיובית: <b>${t.positive}</b> · ביקורת שלילית: <b>${t.negative}</b></div><div class="notice warn">${t.safety}</div></section>`;}
@@ -209,7 +211,7 @@ function testBody(){
  const upper=`<section class="panel lab-top" style="--accent:${t.color}"><div class="row between"><div><p class="eyebrow">${t.time} · ${esc(draft.names.join(', '))}</p><h2>${t.name} <small>· ${t.method}</small></h2></div>${show}</div><p>${t.question}</p><div class="subnav" style="margin:0">${['רקע והשערה','ציוד וביצוע','פענוח ודיווח'].map((n,i)=>`<button type="button" data-action="stage:${i}" class="${stage===i?'active':''}">${n}</button>`).join('')}</div></section>`;
  if(stage===0)return upper+`<div class="overview"><section class="panel">${sectionNo(1,'מה תפקיד הרכיב בגוף?')}<p>${t.bio}</p>${model(t)}</section><section class="panel">${sectionNo(2,'מה יקרה לדעתכם?')}<form id="guessForm" class="stack">${draft.foods.map((f,i)=>`<label>${FOOD[f]}<select id="guess${i}" required>${choiceOptions(GUESS,d.guesses[i])}</select></label>`).join('')}${formErr}<button class="btn" type="submit">שמירת השערות והמשך לציוד</button></form></section></div>`;
  if(stage===1)return upper+gear(t)+`<section class="panel">${sectionNo(4,'מבצעים את הבדיקה')}<div class="overview"><div><div class="notice"><strong>שלב ${step+1} מתוך ${t.steps.length}</strong><br>${t.steps[step]}</div>${examImage(t,step)}<div class="actions">${step?btn('הקודם','prevStep'):''}${step<t.steps.length-1?btn('לשלב הבא','nextStep','primary'):btn('לפענוח ודיווח','stage:2','primary')}</div>${t.id==='fat'&&step>=4? `<div class="actions">${btn('הנייר בייבוש, נחזור אליו','dry','ghost')}</div>`:''}</div><ol class="readthrough" aria-label="כל שלבי הבדיקה">${t.steps.map((s,i)=>`<li class="${step===i?'current':''}"><button class="stepno" type="button" style="border:0;cursor:pointer" data-action="goStep:${i}" aria-label="שלב ${i+1}">${i+1}</button><span>${s}</span></li>`).join('')}</ol></div></section>`;
- const judging=`<section class="panel">${sectionNo(5,'איך מפענחים?')}${t.colors.map(([h,k,v])=>`<div class="legend-line"><span class="swatch" style="background:${h}" aria-hidden="true"></span><span><b>${k}:</b> ${v}</span></div>`).join('')}<div class="notice">ביקורת חיובית: ${t.positive}. ביקורת שלילית: ${t.negative}. אם הביקורות אינן תקינות או שהצבע אינו חד־משמעי, בחרו ״תוצאה לא ברורה״.</div></section>`;
+ const judging=`<section class="panel">${sectionNo(5,'איך מפענחים?')}<div class="overview result-overview"><div>${t.colors.map(([h,k,v])=>`<div class="legend-line"><span class="swatch" style="background:${h}" aria-hidden="true"></span><span><b>${k}:</b> ${v}</span></div>`).join('')}<div class="notice">ביקורת חיובית: ${t.positive}. ביקורת שלילית: ${t.negative}. אם הביקורות אינן תקינות או שהצבע אינו חד־משמעי, בחרו ״תוצאה לא ברורה״.</div></div>${examImage(t,COMPARE_STEP[t.id])}</div></section>`;
  return upper+judging+`<section class="panel">${sectionNo(6,'מתעדים שתי תוצאות')}${t.id==='fat'?'<p class="notice warn">לפני הזנת התוצאה ודאו שנייר הבדיקה התייבש. אם הוא עדיין לח, חזרו לבדיקה בהמשך.</p>':''}
  <form id="resultForm" class="stack"><div class="fieldrow">${draft.foods.map((f,i)=>`<label>${FOOD[f]}<small>השערה: ${GUESS[d.guesses[i]]||'טרם סומנה'}</small><select id="res${i}" required>${choiceOptions(RESULT,d.results[i])}</select></label>`).join('')}</div>${formErr}
  <div class="actions"><button class="btn" type="submit">${mode==='live'?'שמירת הממצאים במאגר הכיתתי':'שמירת הממצאים'}</button>${btn('חזרה לבדיקות','nav:research')}<span id="saveState" class="chip ${d.saved?'good':d.pending?'warn':''}">${d.saved?'נשמר ✓':d.pending?'ממתין לחיבור':'טרם נשמר'}</span></div></form>
@@ -231,9 +233,22 @@ function refreshTable(){const m=$('matrixBody');if(!m)return;
  m.querySelectorAll('[data-cell]').forEach(x=>x.open=open.has(x.dataset.cell));
 }
 function boardBlock(){return `<section class="panel"><div class="row between"><div><h2>מאגר הממצאים הכיתתי</h2><p>פתחו תא בטבלה כדי לראות איזו תוצאה דיווח כל צוות. תוצאות שונות נשארות זו לצד זו.</p></div><div class="tags">${chip('<span id="recordCount">'+snap.records.length+'</span> ממצאים','info')}</div></div>${mode==='demo'?'<p class="notice">תרגול בלבד: המאגר כולל נתונים מדומים כדי שתוכלו לבדוק איך משתמשים בו.</p>':mode==='local'?'<p class="notice warn">עבודה מקומית: הטבלה מציגה רק נתונים מהמכשיר הזה.</p>':'<p id="waiting" class="muted"></p>'}<div class="table-scroll" id="matrixBody" data-r="${snap.revision}" tabindex="0" aria-label="טבלת ממצאים, גלילה לרוחב">${table()}</div></section>`;}
-function rosterList(){return snap.teams.length?list(snap.teams.map(t=>esc(labelFor(t,snap.teams)+' · '+(host.teams[t]?.names?.join(', ')||'ללא שמות')))):'<p>עדיין לא נרשמו צוותים.</p>';}
+function rosterList(){
+ if(!namesVisible()||!snap.teams.length)return '<p>עדיין לא נרשמו צוותים.</p>';
+ const completed=new Map();
+ for(const r of snap.records){
+  if(!completed.has(r.team))completed.set(r.team,new Set());
+  completed.get(r.team).add(r.test);
+ }
+ return '<ul class="roster-grid">'+snap.teams.map(t=>{
+  const team=host.teams[t], names=team?.names?.join(', ')||labelFor(t,snap.teams);
+  const foods=(team?.foods||[]).map(id=>FOOD[id]).filter(Boolean);
+  const count=completed.get(t)?.size||0;
+  return '<li><h3>'+esc(names)+'</h3><p class="muted">'+esc(foods.join(' · '))+'</p>'+chip(count+' מתוך '+TESTS.length+' בדיקות דווחו',count===TESTS.length?'good':'info')+'</li>';
+ }).join('')+'</ul>';
+}
 function hostBody(){
- return `${project?`<div class="row between title-row"><strong>סבב ${room}</strong>${btn('יציאה ממצב הקרנה','projection')}</div>`: `<section class="panel live-head lab-top"><div><p class="eyebrow">מסך מדריך · סבב פעיל</p><h2>הצטרפות למעבדה</h2><p>לכניסת תלמידים, סרקו את ה־QR או שתפו את הקישור. סבב: <b class="mono" dir="ltr">${room}</b></p><div class="row"><span id="nettext">${status()}</span>${chip('<span id="onlineCount">'+contacts()+'</span> מכשירים מחוברים','info')}${chip('<span id="teamCount">'+snap.teams.length+'</span> צוותים רשומים')}</div><div class="actions">${btn('העתקת קישור','copy','primary')}${btn('מצב הקרנה','projection')}${btn(showRoster?'הסתרת שמות':'הצגת שמות','roster')}${btn('ייצוא CSV','csv')}${btn('סבב חדש','reset','ghost')}${btn('חיבור מחדש','retry')}${btn('יציאה','leave')}</div><small>השאירו את הלשונית פתוחה. פתיחת סבב חדש אינה מוחקת את הקודם.</small></div><div class="qr" id="qr" aria-label="קוד QR להצטרפות לסבב"></div></section>`}${!project&&showRoster?`<section class="panel"><h2>שמות חברי הצוותים</h2><p>למדריך בלבד. הסתירו את השמות לפני שיתוף המסך.</p><div id="rosterRows">${rosterList()}</div></section>`:''}${boardBlock()}`;
+ return `${project?`<div class="row between title-row"><strong>סבב ${room}</strong><div class="actions">${btn(showProjectedNames?'הסתרת שמות בהקרנה':'הצגת שמות בהקרנה','roster','secondary',`aria-pressed="${showProjectedNames}"`)}${btn('יציאה ממצב הקרנה','projection')}</div></div>`: `<section class="panel live-head lab-top"><div><p class="eyebrow">מסך מדריך · סבב פעיל</p><h2>הצטרפות למעבדה</h2><p>לכניסת תלמידים, סרקו את ה־QR או שתפו את הקישור. סבב: <b class="mono" dir="ltr">${room}</b></p><div class="row"><span id="nettext">${status()}</span>${chip('<span id="onlineCount">'+contacts()+'</span> מכשירים מחוברים','info')}${chip('<span id="teamCount">'+snap.teams.length+'</span> צוותים רשומים')}</div><div class="actions">${btn('העתקת קישור','copy','primary')}${btn('מצב הקרנה','projection')}${btn(showRoster?'הסתרת שמות':'הצגת שמות','roster','secondary',`aria-pressed="${showRoster}"`)}${btn('ייצוא CSV','csv')}${btn('סבב חדש','reset','ghost')}${btn('חיבור מחדש','retry')}${btn('יציאה','leave')}</div><small>השאירו את הלשונית פתוחה. פתיחת סבב חדש אינה מוחקת את הקודם.</small></div><div class="qr" id="qr" aria-label="קוד QR להצטרפות לסבב"></div></section>`}${namesVisible()?`<section class="panel roster-panel"><h2>צוותי החוקרים</h2><p>${project?'הצגה בכיתה: שמות פרטיים והתקדמות בבדיקות.':'כל צוות מופיע כאן מיד כשהוא מצטרף. פתחו תא בטבלה כדי לראות מה דיווח.'}</p><div id="rosterRows">${rosterList()}</div></section>`:''}${boardBlock()}`;
 }
 function meal(){
  const d=draft.meal,c=CASES.find(x=>x.id===d.caseId)||CASES[0];
@@ -289,8 +304,8 @@ document.addEventListener('click',async e=>{
  else if(a==='resumeCode'&&ROOM.test(v))startRoom(v);
  else if(a==='reset'){if(confirm('לפתוח סבב חדש עם קוד חדש? הסבב הנוכחי יישמר במכשיר ואפשר לייצא את תוצאותיו לפני המעבר.'))startRoom(roomCode());}
  else if(a==='retry'){if(screen==='host')startHost();else startStudent();}
- else if(a==='projection'){project=!project;showRoster=false;render();focusTop();}
- else if(a==='roster'&&screen==='host'&&!project){showRoster=!showRoster;render();focusTop();}
+ else if(a==='projection'&&screen==='host'){project=!project;showProjectedNames=false;render();focusTop();}
+ else if(a==='roster'&&screen==='host'){if(project)showProjectedNames=!showProjectedNames;else showRoster=!showRoster;render();main.querySelector('[data-action=roster]')?.focus({preventScroll:true});}
  else if(a==='copy'){
   const url=roomLnk();try{await navigator.clipboard.writeText(url);notify('קישור ההצטרפות הועתק.');}catch{prompt('העתיקו את הקישור:',url);}
  }else if(a==='csv')csv();

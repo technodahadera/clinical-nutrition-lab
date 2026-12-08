@@ -17,3 +17,7 @@ label{display:grid;gap:5px;font-weight:700}input:not([type=radio]),select,textar
 @media print{.top,.subnav,.foot,.actions,.btn,.qr,.toast{display:none!important}.wrap{width:100%;padding:0!important}.panel{box-shadow:none}.table-scroll{overflow:visible}.matrix{min-width:0}.print-only{display:block}}
 
 .hero{background:linear-gradient(145deg,#121b3b,#27396c 62%,#473787)}.top{background:linear-gradient(110deg,#121b3b,#252757)}.data-roster{overflow-wrap:anywhere}body[data-role="teacher"] .brand{cursor:default}
+
+.visual-guide{margin:10px 0 0;background:#f5f7ff;min-height:0}.visual-guide img{width:100%;height:auto;max-height:430px;object-fit:contain;background:#e5ecfa}.visual-guide figcaption{color:#374461;background:#f5f7ff;font-size:.85rem;padding:9px 12px;border-top:1px solid var(--line);line-height:1.45}.result-overview{align-items:start;grid-template-columns:1fr 1fr}.result-overview .visual-guide{margin-top:0}#rosterRows li{overflow-wrap:anywhere}
+@media(max-width:850px){.result-overview{grid-template-columns:1fr}}
+.roster-panel{border-inline-start:5px solid #6554c4}.roster-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;list-style:none;margin:14px 0 0;padding:0}.roster-grid li{border:1px solid #d7dafa;background:linear-gradient(145deg,#f8f9ff,#eeebff);padding:12px 14px;border-radius:12px}.roster-grid h3{color:#2a2868;margin-bottom:4px}.roster-grid p{font-size:.85rem;margin:0 0 8px}

@@ -80,3 +80,15 @@ test('only paired teacher and enrolled device can decrypt named payloads',async(
  await assert.rejects(unbox(wrong,cipher,'session|student'));
  await assert.rejects(unbox(inbound,cipher,'session|host'));
 });
+
+test('each lab explanation, instruction and comparison references a shipped illustration',async()=>{
+ const {access}=await import('node:fs/promises');
+ const {OVERVIEW_ART,STEPS_ART,COMPARE_STEP,stageVisual}=await import('./visual-guide.js');
+ for(const t of TESTS){
+  assert.equal(OVERVIEW_ART[t.id].length,2);
+  await access(new URL('assets/lab-visuals/'+t.id+'-0.webp',import.meta.url));
+  for(let step=0;step<t.steps.length;step++)await access(new URL(stageVisual(t.id,step),import.meta.url));
+  if(t.id!=='fat')assert.equal(STEPS_ART[t.id].length,t.steps.length);
+  assert(COMPARE_STEP[t.id]>=0&&COMPARE_STEP[t.id]<t.steps.length-1);
+ }
+});
