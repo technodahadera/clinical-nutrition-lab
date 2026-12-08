@@ -1,3 +1,4 @@
+import {RelayPeer} from './relay.js';
 import {FOODS,FOOD,TESTS,BY_TEST,RESULT,GUESS,CASES} from './data.js';
 import {ROOM,teamValid,foodsValid,ident,roomCode,readObj,newRoom,publicState,register,save,byCell,verdict} from './core.js';
 const main=document.querySelector('#main'),bar=document.querySelector('#session'), toast=document.querySelector('#toast');
@@ -70,13 +71,10 @@ function saveHost(){
  const recent=load('recentHosts',[]); if(!recent.includes(room))persist('recentHosts',[room,...recent].slice(0,12));
 }
 function startHost(reconnect=false){
- if(reconnect&&peer&&!peer.destroyed&&peer.disconnected){
-   try{peer.reconnect();return;}catch{}
- }
  closeNet();const current=gen;
  net='starting';syncUI();
- if(typeof window.Peer!=='function'){net='busy';syncUI();notify('רכיב התקשורת לא נטען. רעננו את העמוד.');return;}
- try{peer=new window.Peer(peerName(room),{debug:0});}catch{net='busy';syncUI();return;}
+ if(typeof window.mqtt?.connect!=='function'){net='busy';syncUI();notify('רכיב התקשורת לא נטען. רעננו את העמוד.');return;}
+ try{peer=new RelayPeer(peerName(room));}catch{net='busy';syncUI();return;}
  initTimer=setTimeout(()=>{if(current===gen&&net==='starting'){net='busy';syncUI();}},12500);
  peer.on('open',()=>{if(current!==gen)return;clearTimeout(initTimer);net='online';syncUI();});
  peer.on('disconnected',()=>{if(current!==gen)return;net='offline';syncUI();maybeReconnect(current);});
@@ -111,9 +109,9 @@ function flush(){
 }
 function startStudent(reconnect=false){
  closeNet();const current=gen;if(mode!=='live')return;
- if(typeof window.Peer!=='function'){net='busy';syncUI();return;}
+ if(typeof window.mqtt?.connect!=='function'){net='busy';syncUI();return;}
  net=reconnect?'offline':'starting';syncUI();
- try{peer=new window.Peer({debug:0});}catch{net='busy';syncUI();return;}
+ try{peer=new RelayPeer();}catch{net='busy';syncUI();return;}
  const offline=()=>{if(current!==gen||net==='taken')return;net='offline';syncUI();maybeReconnect(current);};
  initTimer=setTimeout(offline,9300);
  peer.on('open',()=>{
