@@ -1,6 +1,6 @@
-import {BENEDICT_COLORS,BENEDICT_FEEDBACK,benedictResult} from './benedict.js?v=1';
-import {INSTRUCTION,COLOR_HINT,workState,afterWorkStep} from './student-flow.js?v=2';
-import {OVERVIEW_ART,STEPS_ART,COMPARE_STEP,stageVisual} from './visual-guide.js?v=2';
+import {BENEDICT_COLORS,BENEDICT_FEEDBACK,benedictResult} from './benedict.js?v=2';
+import {INSTRUCTION,COLOR_HINT,workState,afterWorkStep,migrateSugarFlow} from './student-flow.js?v=3';
+import {OVERVIEW_ART,STEPS_ART,COMPARE_STEP,stageVisual} from './visual-guide.js?v=3';
 import {RelayPeer} from './relay.js?v=roles1';
 import {createPair,digestHex,joinSecret,validInvite} from './secure.js?v=roles1';
 import {ACCESS_HASH} from './access.js?v=roles1';
@@ -233,6 +233,10 @@ function sugarReport(d){
  ${formErr}<div class="actions flow-actions"><button class="btn" type="submit">שמירת התוצאות</button>${btn('חזרה','flowBack')}<span id="saveState" class="chip ${d.saved?'good':d.pending?'warn':''}">${d.saved?'נשמר ✓':d.pending?'ממתין לחיבור':'טרם נשמר'}</span></div>
  </form><p id="queue" class="muted flow-hint"></p>`;
 }
+function sugarTray(){
+ const tags=[['samples','דגימות מזון'],['board','קרש חיתוך קטן'],['knife','סכין פלסטיק חד־פעמית'],['goggles','משקפי מגן'],['tubes','מבחנות מסומנות'],['rack','מעמד למבחנות'],['reagent','תמיסת בנדיקט'],['dropper','טפטפת']];
+ return `<figure class="sugar-tray" aria-label="מגש הציוד לבדיקת סוכרים"><img src="assets/lab-visuals/benedict-tray.svg" alt="" width="720" height="565">${tags.map(([k,label])=>`<span class="tray-label tray-${k}">${label}</span>`).join('')}</figure>`;
+}
 function testBody(){
  const t=BY_TEST[currentTest],d=getRecord(t.id);
  const last=t.steps.length-1;
@@ -242,14 +246,15 @@ function testBody(){
  const counter=i=>`<p class="flow-count">שלב ${i+1} מתוך ${t.steps.length}</p>`;
  if(phase==='intro')return card(`${title('מה תפקיד הרכיב בגוף?')}<p>${t.bio}</p><div class="flow-hero">${model(t)}</div>${controls('להשערה','flowNext')}`);
  if(phase==='guess')return card(`${title('מה לדעתכם יקרה?')}<p>${t.question}</p><form id="guessForm" class="stack"><div class="fieldrow">${draft.foods.map((f,i)=>`<label>${FOOD[f]}<select id="guess${i}" required>${choiceOptions(GUESS,d.guesses[i])}</select></label>`).join('')}</div>${formErr}<div class="actions flow-actions"><button class="btn" type="submit">שמירה והמשך</button>${btn('חזרה','flowBack')}</div></form>`);
+ if(phase==='prep'&&t.id==='sugar')return card(`${title('הכינו את מגש הציוד')}${sugarTray()}<p class="flow-hint">הרכיבו משקפי מגן. אין לטעום מהדגימות.</p>${controls('הציוד מוכן','flowNext','prep')}`,'flow-sugar-prep');
  if(phase==='prep')return card(`${title('הכינו את הציוד')}${list(t.tools)}<p class="notice warn">${t.safety}</p>${controls('הציוד מוכן','flowNext','prep')}`);
  if(phase==='perform'){
   const note=t.id==='fat'&&step===6?`<p class="flow-hint">אם הנייר עדיין לח, חזרו אליו בהמשך.</p>`:
-   t.id==='sugar'&&step===3?`<p class="flow-hint"><b>ממתינים למדריך.</b> לא נוגעים בפלטה או במבחנות החמות.</p>`:
-   t.id==='sugar'&&step===4?`<p class="flow-hint">ביקורת חיובית: גלוקוז · ביקורת שלילית: מים.</p>`:'';
+   t.id==='sugar'&&step===0?`<p class="flow-hint">על קרש החיתוך, <b>בסכין חד־פעמית מפלסטיק בלבד</b>. דגימה נוזלית לא חותכים.</p>`:
+   t.id==='sugar'&&step===3?`<p class="flow-hint"><b>ממתינים לאישור המדריך.</b> לא נוגעים בפלטה או במבחנות החמות.</p>`:'';
   return card(`<div class="overview flow-step"><div>${counter(step)}${title(esc(INSTRUCTION[t.id][step]))}${note}<div class="actions flow-actions">${btn('ביצעתי שלב זה','flowNext','primary')}${btn('חזרה','flowBack')}${t.id==='fat'&&step===6?btn('עדיין לא יבש','pauseFat','ghost'):''}</div></div>${examImage(t,step)}</div>`,'flow-action-card');
  }
- if(phase==='legend')return card(`${title('השוו לביקורות')}<div class="overview flow-step"><div><p><b>חיובית:</b> ${t.positive} · <b>שלילית:</b> ${t.negative}</p>${t.colors.map(([h,k],i)=>`<div class="legend-line"><span class="swatch" style="background:${h}" aria-hidden="true"></span><span><b>${k}:</b> ${COLOR_HINT[t.id][i]}</span></div>`).join('')}${controls('להזנת התוצאות','flowNext','legend')}</div>${examImage(t,COMPARE_STEP[t.id],true)}</div>`);
+ if(phase==='legend'&&t.id!=='sugar')return card(`${title('השוו לביקורות')}<div class="overview flow-step"><div><p><b>חיובית:</b> ${t.positive} · <b>שלילית:</b> ${t.negative}</p>${t.colors.map(([h,k],i)=>`<div class="legend-line"><span class="swatch" style="background:${h}" aria-hidden="true"></span><span><b>${k}:</b> ${COLOR_HINT[t.id][i]}</span></div>`).join('')}${controls('להזנת התוצאות','flowNext','legend')}</div>${examImage(t,COMPARE_STEP[t.id],true)}</div>`);
  if(t.id==='sugar')return card(`${counter(last)}${title('איזה צבע ראיתם?')}${sugarReport(d)}`,'flow-benedict');
  return card(`${counter(last)}${title(esc(INSTRUCTION[t.id][last]))}<div class="overview flow-step"><div>
  <form id="resultForm" class="stack"><div class="fieldrow">${draft.foods.map((f,i)=>`<label>${FOOD[f]}<select id="res${i}" required>${choiceOptions(RESULT,d.results[i])}</select></label>`).join('')}</div>${formErr}
@@ -330,7 +335,7 @@ function focusFlow(){
 }
 function openTest(id){
  if(screen!=='student'||!Object.hasOwn(BY_TEST,id))return;
- currentTest=id;const s=workState(touchRecord(),BY_TEST[id]);phase=s.phase;step=s.step;tab='test';render();focusFlow();
+ currentTest=id;const d=touchRecord();if(id==='sugar'){migrateSugarFlow(d);storeDraft();}const s=workState(d,BY_TEST[id]);phase=s.phase;step=s.step;tab='test';render();focusFlow();
 }
 function setFlow(next,i=step){
  if(screen!=='student'||tab!=='test'||!currentTest)return;

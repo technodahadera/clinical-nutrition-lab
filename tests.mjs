@@ -12,7 +12,7 @@ function active(){
 test('12 selectable foods, four complete guides, three fictional meal options',()=>{
  assert.equal(FOODS.length,12);
  assert.equal(TESTS.length,4);
- for(const t of TESTS){assert.ok(t.steps.length>=5);assert.equal(t.colors.length,3);assert.ok(t.tools.length>=4&&t.positive&&t.negative);}
+ for(const t of TESTS){assert.ok(t.steps.length>=5);assert.equal(t.colors.length,3);assert.ok(t.tools.length>=4&&(t.id==='sugar'||t.positive&&t.negative));}
  assert.ok(CASES.every(c=>c.tests.length===2));assert.ok(ROOM.test(roomCode()));assert.equal(foodsValid(['bread','bread']),false);
  assert.equal(foodsValid(['bread','toString']),false);assert.equal(teamValid(31),false);
 });
@@ -89,7 +89,8 @@ test('each lab explanation, instruction and comparison references a shipped illu
   await access(new URL('assets/lab-visuals/'+t.id+'-0.webp',import.meta.url));
   for(let step=0;step<t.steps.length;step++)await access(new URL(stageVisual(t.id,step),import.meta.url));
   if(t.id!=='fat')assert.equal(STEPS_ART[t.id].length,t.steps.length);
-  assert(COMPARE_STEP[t.id]>=0&&COMPARE_STEP[t.id]<t.steps.length-1);
+  if(t.id==='sugar')await access(new URL('assets/lab-visuals/benedict-tray.svg',import.meta.url));
+  else assert(COMPARE_STEP[t.id]>=0&&COMPARE_STEP[t.id]<t.steps.length-1);
  }
 });
 
@@ -106,8 +107,12 @@ test('step flow preserves saved and drying records, with no advance past a pendi
 
 test('Benedict maps observed colors, not the food or amount; previous comparison advances to the color form', async()=>{
  const {BENEDICT_COLORS,benedictResult}=await import('./benedict.js');
- const {workState}=await import('./student-flow.js');
+ const {workState,migrateSugarFlow}=await import('./student-flow.js');
  assert.deepEqual(BENEDICT_COLORS.map(({id})=>benedictResult(id)),['no','yes','yes','yes','yes','unclear']);
  for(const value of ['','toString','__proto__',undefined])assert.equal(benedictResult(value),'');
- assert.deepEqual(workState({flow:'legend',step:4,guesses:['yes','no']},TESTS.find(t=>t.id==='sugar')),{phase:'report',step:4});
+ assert.deepEqual(workState({flow:'legend',step:4,guesses:['yes','no']},TESTS.find(t=>t.id==='sugar')),{phase:'report',step:3});
+ for(const [oldStep,phase,newStep] of [[0,'perform',0],[1,'perform',2],[2,'perform',3],[3,'perform',3],[4,'report',3]]){
+  const d={flow:'perform',step:oldStep,guesses:['yes','no']}; migrateSugarFlow(d);migrateSugarFlow(d);
+  assert.deepEqual(workState(d,TESTS.find(t=>t.id==='sugar')),{phase,step:newStep});
+ }
 });

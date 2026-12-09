@@ -25,12 +25,11 @@ export const INSTRUCTION={
     "הזינו תוצאה לכל מזון."
   ],
   "sugar": [
-    "העבירו את המיצוי מכל מזון למבחנה נפרדת ומסומנת.",
+    "חתכו מעט מכל מזון מוצק לחתיכות קטנות.",
+    "הכניסו מעט מכל דגימה למבחנה המסומנת שלה.",
     "טפטפו 20 טיפות בנדיקט לכל מבחנה.",
-    "הביאו את המבחנות לעמדת החימום של המדריך.",
     "המדריך יכניס את המבחנות לכוס עם מים חמים על פלטה חשמלית.",
-    "כשהמדריך מאשר, השוו את צבע הדגימות ואת המשקע לביקורות.",
-    "הזינו תוצאה לכל מזון."
+    "סמנו את הצבע שראיתם בכל מבחנה."
   ]
 };
 export const COLOR_HINT={
@@ -55,6 +54,12 @@ export const COLOR_HINT={
     "אי אפשר לפענח את הצבע או המשקע."
   ]
 };
+export function migrateSugarFlow(d){
+ if(d.sugarFlowVersion===2)return;
+ if(d.flow==='legend'||d.flow==='perform'&&d.step>=4){d.flow='report';d.step=3;}
+ else if(d.flow==='perform'){d.step=({0:0,1:2,2:3,3:3})[d.step]??0;}
+ d.sugarFlowVersion=2;
+}
 export function workState(d,t) {
  const step=Math.max(0,Math.min(t.steps.length-2,Number.isInteger(d.step)?d.step:0));
  const guessing=d.guesses?.length===2&&d.guesses.every(x=>typeof x==="string"&&Object.hasOwn(GUESS,x));

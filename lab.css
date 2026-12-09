@@ -43,3 +43,12 @@ label{display:grid;gap:5px;font-weight:700}input:not([type=radio]),select,textar
 .benedict-feedback.yes{background:#e4f5ea;color:#164d34}.benedict-feedback.no{background:#e5f0fa;color:#193d62}
 .benedict-feedback small{display:block;margin-top:3px}
 @media(max-width:650px){.benedict-grid{grid-template-columns:1fr;gap:8px}.benedict-tile{min-height:61px}}
+
+/* Keep live Hebrew labels aligned with the labelled equipment, independent of raster size. */
+.sugar-tray{position:relative;width:min(100%,650px);margin:0 auto 10px;overflow:hidden;border:1px solid #dbd0ee;border-radius:16px;background:#f8f3fb}
+.sugar-tray img{display:block;width:100%;height:auto}
+.tray-label{position:absolute;transform:translate(-50%,-50%);text-align:center;line-height:1.14;max-width:32%;padding:.27em .47em;font-size:clamp(.60rem,1.76vw,.86rem);font-weight:700;color:#372754;background:#fff;border:1px solid #d1c4e7;border-radius:7px;box-shadow:0 2px 3px #4d346322}
+.tray-samples{left:19%;top:26%}.tray-board{left:48%;top:26%}.tray-knife{left:78%;top:26%}
+.tray-goggles{left:22%;top:53%}.tray-tubes{left:78%;top:40%}.tray-rack{left:78%;top:57%}
+.tray-reagent{left:28%;top:88%}.tray-dropper{left:70%;top:84%}
+.flow-sugar-prep>.flow-hint,.flow-sugar-prep>.flow-actions{max-width:650px;margin-inline:auto}
