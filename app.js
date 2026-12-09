@@ -35,7 +35,7 @@ let screen=teacherPage?'locked':studentInvite?'join':'home', tab='research', mod
 let draftKey='', returnAfterAck='';
 function notify(msg){clearTimeout(noticeTimer);toast.textContent=msg;toast.hidden=false;noticeTimer=setTimeout(()=>toast.hidden=true,5200);}
 function error(msg){if($('formError'))$('formError').textContent=msg;else notify(msg);}
-function focusTop(){main.focus({preventScroll:true});window.scrollTo(0,0);}
+function focusTop(){($('researchHeading')||main).focus({preventScroll:true});window.scrollTo(0,0);}
 function returnToTests(){tab='research';render();focusTop();}
 function menu(to){if(teacherPage&&!teacherOpen&&to!=='locked')return;screen=to;render();focusTop();}
 const getRecord=(tid)=>draft?.tests?.[tid]||{guesses:['',''],results:['',''],saved:false,pending:null,step:0,flow:'intro'};
@@ -60,7 +60,13 @@ function syncUI(){
  refreshTable();
  if(screen==='student'&&tab==='meal')refreshEvidence();
  if($('progressCards')){
-  $('progressCards').innerHTML=cards();
+  const cardGrid=$('progressCards'), markup=cards();
+  if(cardGrid.dataset.latest!==markup){
+   const focused=document.activeElement?.dataset.action;
+   const inside=cardGrid.contains(document.activeElement);
+   cardGrid.innerHTML=markup;cardGrid.dataset.latest=markup;
+   if(inside&&focused)[...cardGrid.querySelectorAll('button')].find(b=>b.dataset.action===focused)?.focus({preventScroll:true});
+  }
   const done=TESTS.filter(t=>getRecord(t.id).saved).length, progress=$('testProgress');
   $('testProgressSummary').textContent=done+' מתוך '+TESTS.length+' הושלמו';
   progress.setAttribute('aria-valuenow',done);
@@ -209,11 +215,26 @@ function coach(){
 }
 function tabs(){return `<nav class="subnav" aria-label="ניווט במעבדה">${[['research','בדיקות'],['board','מאגר כיתתי'],['meal','משימת ארוחות']].map(([a,n])=>`<button type="button" data-action="nav:${a}" class="${tab===a||tab==='test'&&a==='research'?'active':''}" aria-current="${tab===a?'page':'false'}">${n}</button>`).join('')}${btn('יציאה','leave')}</nav>`;}
 function readyBadge(t){const d=getRecord(t.id); if(d.pending)return chip('ממתין לסנכרון','warn');if(d.saved)return chip('הושלם ✓','good');if(t.id==='fat'&&d.drying)return chip('ממתין לייבוש','warn');if(d.guesses.some(Boolean))return chip('בתהליך','info');return chip('טרם התחיל');}
-function cards(){return TESTS.map(t=>`<button type="button" class="testcard" style="--accent:${t.color}" data-action="test:${t.id}"><span class="ic" aria-hidden="true">${t.symbol}</span><strong>${t.name}</strong><small>${t.method}</small><span>${readyBadge(t)}</span></button>`).join('');}
+function cards(){
+ return TESTS.map((t,i)=>{
+  const d=getRecord(t.id), begun=d.guesses?.some(Boolean);
+  const action=d.saved?'לממצאים':begun?'להמשך הבדיקה':'לפתיחת הבדיקה';
+  return `<button type="button" class="testcard research-card research-${t.id}" data-action="test:${t.id}">
+  <span class="research-card-visual"><img src="assets/dashboard/${t.id}.webp" width="480" height="480" alt="" decoding="async"><span class="research-card-index" aria-hidden="true">${String(i+1).padStart(2,'0')}</span></span>
+  <span class="research-card-copy"><strong>${t.name}</strong><small>${t.method}</small><span class="research-card-status">${readyBadge(t)}</span><span class="research-card-action" aria-hidden="true">${action}<span>←</span></span></span></button>`;
+ }).join('');
+}
 function research(){
  const done=TESTS.filter(t=>getRecord(t.id).saved).length;
- return `<section class="panel lab-top"><div class="row between"><div><p class="eyebrow">${esc(draft.names.join(', '))} · מעבדת חקר המזון</p><h2>ארבע בדיקות לשתי דגימות</h2></div>${chip(`<span id="testProgressSummary">${done} מתוך 4 הושלמו</span>`,'info')}</div><p>מזון א׳: <b>${FOOD[draft.foods[0]]}</b> · מזון ב׳: <b>${FOOD[draft.foods[1]]}</b></p><div class="progress" id="testProgress" role="progressbar" aria-label="בדיקות שהושלמו" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="4"><span style="width:${done*25}%"></span></div><p id="queue" class="muted"></p>${mode==='live'&&net==='taken'?btn('חזרה לטופס ההרשמה','switchTeam','danger'):''}</section>
- <section class="card-grid four" id="progressCards" aria-label="בדיקות המעבדה">${cards()}</section><div class="notice">זכרו: ״לא זוהה״ פירושו שלא זיהינו את הרכיב בתנאי הבדיקה. הוא אינו הוכחה שהרכיב לא נמצא במזון.</div>`;
+ return `<section class="panel research-hero" aria-labelledby="researchHeading">
+  <div class="research-hero-copy"><p class="eyebrow">${esc(draft.names.join(', '))} · מעבדת חקר המזון</p><h2 id="researchHeading" tabindex="-1">ארבע בדיקות לשתי דגימות</h2>
+  <div class="research-samples"><span>מזון א׳: <b>${FOOD[draft.foods[0]]}</b></span><span>מזון ב׳: <b>${FOOD[draft.foods[1]]}</b></span></div>
+  <div class="research-progress"><div class="progress" id="testProgress" role="progressbar" aria-label="בדיקות שהושלמו" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="4"><span style="width:${done*25}%"></span></div>
+  ${chip(`<span id="testProgressSummary">${done} מתוך 4 הושלמו</span>`,'info')}</div>
+  <p id="queue" class="muted"></p>${mode==='live'&&net==='taken'?btn('חזרה לטופס ההרשמה','switchTeam','danger'):''}
+  </div><img class="research-hero-art" src="assets/teacher-lab-hero.webp" alt="" width="1200" height="600" decoding="async"></section>
+  <section class="research-grid" id="progressCards" aria-label="בדיקות המעבדה">${cards()}</section>
+  <p class="research-note"><span aria-hidden="true">✦</span><span>זכרו: ״לא זוהה״ פירושו שלא זיהינו את הרכיב בתנאי הבדיקה, ולא בהכרח שהוא לא נמצא במזון.</span></p>`;
 }
 function artFigure(src,alt,caption,kind=''){
  return `<figure class="visual visual-guide ${kind}"><img src="${src}" alt="${esc(alt)}" decoding="async">${caption?`<figcaption>${esc(caption)}</figcaption>`:''}</figure>`;
@@ -356,6 +377,7 @@ function refreshEvidence(){
  }).join('');
 }
 function render(){
+ document.body.classList.toggle('student-research-view',screen==='student'&&tab==='research');
  header();main.innerHTML=screen==='locked'?locked():screen==='home'?welcome():screen==='join'?join():screen==='coach'?coach():screen==='host'?hostBody():tab==='test'?testBody():tabs()+(tab==='board'?boardBlock():tab==='meal'?meal():research());
  if(screen==='host'&&$('qr')&&typeof window.qrcode==='function'){
   const code=window.qrcode(0,'M');code.addData(roomLnk());code.make();$('qr').innerHTML=code.createSvgTag({cellSize:5,margin:12,scalable:true});
