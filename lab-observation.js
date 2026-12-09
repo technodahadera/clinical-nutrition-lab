@@ -31,3 +31,10 @@ export const OBSERVATIONS={
 export function observedResult(test,value){
  return Object.hasOwn(OBSERVATIONS,test)?OBSERVATIONS[test].choices.find(c=>c.id===value)?.result||'':'';
 }
+
+export function hypothesisStatus(guess,result){
+ if(!['yes','no','unclear'].includes(guess)||!['yes','no','unclear'].includes(result))return '';
+ if(result==='unclear')return 'inconclusive';
+ if(guess==='unclear')return 'noPrediction';
+ return guess===result?'matched':'different';
+}

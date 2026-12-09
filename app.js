@@ -1,4 +1,4 @@
-import {OBSERVATIONS,observedResult} from './lab-observation.js?v=1';
+import {OBSERVATIONS,observedResult,hypothesisStatus} from './lab-observation.js?v=2';
 import {workState,afterWorkStep,migrateLabFlow,FAT_DRY_STEP} from './student-flow.js?v=4';
 import {OVERVIEW_ART,STEPS_ART,stageVisual} from './visual-guide.js?v=4';
 import {RelayPeer} from './relay.js?v=roles1';
@@ -181,13 +181,18 @@ function begin(names,foods,code,kind,team=ident()){
 function locked(){
  return `<section class="panel lab-top"><p class="eyebrow">כניסת מדריך</p><h1>מסך המדריך נעול</h1><p>כדי לפתוח ולנהל סבב, יש לפתוח את הקישור הפרטי של המדריך.</p></section>`;
 }
+const OPENING_FILM='https://res.cloudinary.com/gstuiyt9/video/upload/v1796749549/%D7%A8%D7%9B%D7%99%D7%91%D7%99_%D7%94%D7%9E%D7%96%D7%95%D7%9F_-_%D7%9B%D7%AA%D7%95%D7%91%D7%99%D7%95%D7%AA_%D7%95%D7%97%D7%99%D7%A6%D7%99%D7%9D_1.mp4';
+const OPENING_POSTER='https://res.cloudinary.com/gstuiyt9/video/upload/so_2,w_980,q_auto/v1796749549/%D7%A8%D7%9B%D7%99%D7%91%D7%99_%D7%94%D7%9E%D7%96%D7%95%D7%9F_-_%D7%9B%D7%AA%D7%95%D7%91%D7%99%D7%95%D7%AA_%D7%95%D7%97%D7%99%D7%A6%D7%99%D7%9D_1.jpg';
+function openingFilm(){
+ return `<section class="panel opening-film" aria-labelledby="openingFilmTitle"><div class="opening-film-copy"><p class="eyebrow">לפני שמתחילים</p><h2 id="openingFilmTitle">רכיבי המזון</h2><p>לפני שתתחילו לעבוד, צפו בסיפור שבסרטון על רכיבי המזון. הוא יעזור לכם להבין מה אתם חוקרים ולמה.</p><a href="${OPENING_FILM}" target="_blank" rel="noopener">פתיחת הסרטון בחלון נפרד</a></div><video controls playsinline preload="none" poster="${OPENING_POSTER}" width="960" height="540" aria-labelledby="openingFilmTitle"><source src="${OPENING_FILM}" type="video/mp4">לא ניתן להפעיל את הסרטון כאן. השתמשו בקישור לפתיחה בחלון נפרד.</video></section>`;
+}
 function welcome(){
- return `<section class="hero"><div class="hero-copy"><p class="eyebrow">מערכת חקר כיתתית · 30 דקות</p><h1>מה מסתתר<br>במזון שלנו?</h1><p>במעבדה לתזונה קלינית תבדקו שני מזונות, תאספו את הממצאים של הכיתה ותשתמשו בהם כדי לבחור ארוחות למטופלים בדיוניים.</p><div class="tags"><span class="chip info">2 דגימות לצוות</span><span class="chip info">4 בדיקות</span></div></div><img src="assets/visual-0.webp" alt="מגש מזונות עם חלב, ביצה, לחם, תפוחי אדמה ופירות"></section>
+ return `${openingFilm()}<section class="hero"><div class="hero-copy"><p class="eyebrow">מערכת חקר כיתתית · 30 דקות</p><h1>מה מסתתר<br>במזון שלנו?</h1><p>במעבדה לתזונה קלינית תבדקו שני מזונות, תאספו את הממצאים של הכיתה ותשתמשו בהם כדי לבחור ארוחות למטופלים בדיוניים.</p><div class="tags"><span class="chip info">2 דגימות לצוות</span><span class="chip info">4 בדיקות</span></div></div><img src="assets/visual-0.webp" alt="מגש מזונות עם חלב, ביצה, לחם, תפוחי אדמה ופירות"></section>
  <section class="panel lab-top"><p class="eyebrow">כניסת תלמידים</p><h2>מצטרפים לסבב כיתתי</h2><p>סרקו את ה־QR שמופיע בכיתה, או פתחו את הקישור שקיבלתם מהמדריך.</p>${studentInvite?btn('להצטרפות לסבב','join','primary'):''}</section>
  <div class="panel callout row between"><div><strong>רוצים להכיר את הפלטפורמה לפני השיעור?</strong><br><small>התרגול משתמש בממצאים לדוגמה ולא משנה אף סבב כיתתי.</small></div>${btn('פתיחת תרגול','demo','ghost')}</div>`;
 }
 function join(){
- return `<section class="hero compact"><div class="hero-copy"><p class="eyebrow">כניסת צוות · משימת החקר</p><h1>קחו את שני המזונות שקיבלתם</h1><p>בכל בדיקה העלו השערה לכל מזון, בדקו בכלים נפרדים ופענחו את התוצאות לפני שתשמרו. התחילו בכתם השומן כדי שהנייר יתייבש בזמן שתמשיכו.</p></div><img src="assets/visual-0.webp" alt="מגש המזונות של המעבדה"></section>
+ return `${studentInvite&&mode!=='demo'?openingFilm():''}<section class="hero compact"><div class="hero-copy"><p class="eyebrow">כניסת צוות · משימת החקר</p><h1>קחו את שני המזונות שקיבלתם</h1><p>בכל בדיקה העלו השערה לכל מזון, בדקו בכלים נפרדים ופענחו את התוצאות לפני שתשמרו. התחילו בכתם השומן כדי שהנייר יתייבש בזמן שתמשיכו.</p></div><img src="assets/visual-0.webp" alt="מגש המזונות של המעבדה"></section>
  <section class="panel"><h2>${mode==='demo'?'פתיחת תרגול':'הרשמה ובחירת דגימות'}</h2><form id="joinForm" class="stack">
  <label for="names">השמות הפרטיים של חברי הצוות</label><input id="names" aria-describedby="names-help" maxlength="100" autocomplete="off" spellcheck="false" placeholder="למשל: יוסי, חיים ויונתן" value="${esc(joinOptions.names||'')}" required><small id="names-help">שמות פרטיים בלבד, איך שנוח לכם לכתוב. לא צריך פסיקים.</small>
  <div class="fieldrow"><label>מזון א׳<select id="foodA" required>${foodOptions(joinOptions.a||'')}</select></label><label>מזון ב׳<select id="foodB" required>${foodOptions(joinOptions.b||'')}</select></label></div>
@@ -208,8 +213,7 @@ function cards(){return TESTS.map(t=>`<button type="button" class="testcard" sty
 function research(){
  const done=TESTS.filter(t=>getRecord(t.id).saved).length;
  return `<section class="panel lab-top"><div class="row between"><div><p class="eyebrow">${esc(draft.names.join(', '))} · מעבדת חקר המזון</p><h2>ארבע בדיקות לשתי דגימות</h2></div>${chip(`<span id="testProgressSummary">${done} מתוך 4 הושלמו</span>`,'info')}</div><p>מזון א׳: <b>${FOOD[draft.foods[0]]}</b> · מזון ב׳: <b>${FOOD[draft.foods[1]]}</b></p><div class="progress" id="testProgress" role="progressbar" aria-label="בדיקות שהושלמו" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="4"><span style="width:${done*25}%"></span></div><p id="queue" class="muted"></p>${mode==='live'&&net==='taken'?btn('חזרה לטופס ההרשמה','switchTeam','danger'):''}</section>
- <section class="card-grid four" id="progressCards" aria-label="בדיקות המעבדה">${cards()}</section><div class="notice">זכרו: ״לא זוהה״ פירושו שלא זיהינו את הרכיב בתנאי הבדיקה. הוא אינו הוכחה שהרכיב לא נמצא במזון.</div>
- <section class="panel"><h3>רכיבי המזון בגוף</h3><p>בכל בדיקה תמצאו המחשה קצרה. <a href="https://drive.google.com/file/d/1okTlqBX9hW5XoWAPjHAxDAxKGhZxB_ij/view?usp=drive_link" target="_blank" rel="noopener">לסרטון המבוא בדרייב</a> (נדרשת הרשאה לקובץ).</p></section>`;
+ <section class="card-grid four" id="progressCards" aria-label="בדיקות המעבדה">${cards()}</section><div class="notice">זכרו: ״לא זוהה״ פירושו שלא זיהינו את הרכיב בתנאי הבדיקה. הוא אינו הוכחה שהרכיב לא נמצא במזון.</div>`;
 }
 function artFigure(src,alt,caption,kind=''){
  return `<figure class="visual visual-guide ${kind}"><img src="${src}" alt="${esc(alt)}" decoding="async">${caption?`<figcaption>${esc(caption)}</figcaption>`:''}</figure>`;
@@ -233,6 +237,21 @@ function resultFeedback(id,color){
  const outcome=observedResult(id,color), f=OBSERVATIONS[id].feedback[outcome];
  return f?`<div class="benedict-feedback ${outcome}"><b>${f[0]}</b><small>${f[1]}</small></div>`:'';
 }
+const hypothesisCopy={
+ matched:'כל הכבוד! התוצאה תאמה את ההשערה שלכם.',
+ different:'שימו לב: התוצאה שונה ממה ששיערתם.',
+ inconclusive:'התוצאה לא ברורה, ולכן עדיין אי אפשר לדעת אם היא תומכת בהשערה.',
+ noPrediction:'סימנתם שלא הייתם בטוחים. עכשיו יש לכם ממצא שלא היה לכם קודם.'
+};
+function hypothesisFeedback(id,guess,color){
+ const outcome=observedResult(id,color),status=hypothesisStatus(guess,outcome);
+ if(!status)return '';
+ const prediction=guess==='yes'?'שיערתם שהרכיב יזוהה.':guess==='no'?'שיערתם שהרכיב לא יזוהה.':'';
+ return `<p class="hypothesis-feedback"><b>${hypothesisCopy[status]}</b>${prediction?`<small>${prediction}</small>`:''}</p>`;
+}
+function reflectionReady(id,d){
+ return [0,1].every(i=>Boolean(observedResult(id,d.colorsSeen?.[i])));
+}
 function visualReport(id,d){
  const spec=OBSERVATIONS[id];
  return `<p class="flow-hint">${spec.hint}</p>
@@ -240,7 +259,8 @@ function visualReport(id,d){
  <div class="benedict-choices">${spec.choices.map(c=>`<label class="benedict-choice">
  <input type="radio" name="observation${i}" value="${c.id}" ${d.colorsSeen?.[i]===c.id?'checked':''} required>
  <span class="benedict-tile">${colorSwatch(c)}<span>${c.label}</span></span></label>`).join('')}</div>
- <div id="observationFeedback${i}" role="status" aria-live="polite" aria-atomic="true">${resultFeedback(id,d.colorsSeen?.[i])}</div></fieldset>`).join('')}</div>
+ <div id="observationFeedback${i}" role="status" aria-live="polite" aria-atomic="true">${resultFeedback(id,d.colorsSeen?.[i])}${hypothesisFeedback(id,d.guesses[i],d.colorsSeen?.[i])}</div></fieldset>`).join('')}</div>
+ <p id="hypothesisReflection" class="hypothesis-reflection" ${reflectionReady(id,d)?'':'hidden'}><b>במדע זו לא תחרות.</b> ניבוי נותן לנו רעיון שאפשר לבדוק. לומדים מהשערה שלא קיבלה תמיכה לא פחות מאשר מהשערה שקיבלה תמיכה.</p>
  ${formErr}<div class="actions flow-actions"><button class="btn" type="submit">שמירת התוצאות</button>${btn('חזרה','flowBack')}<span id="saveState" class="chip ${d.saved?'good':d.pending?'warn':''}">${d.saved?'נשמר ✓':d.pending?'ממתין לחיבור':'טרם נשמר'}</span></div>
  </form><p id="queue" class="muted flow-hint"></p>`;
 }
@@ -418,7 +438,8 @@ document.addEventListener('change',e=>{
  if(/^meal[01]$/.test(x.id)){draft.meal.foods[Number(x.id.at(-1))]=x.value;draft.meal.saved=false;storeDraft();refreshEvidence();$('mealSaved').textContent='טרם נשמר';$('mealSaved').className='chip';}
  if(tab==='test'&&phase==='report'&&x.checked&&/^observation[01]$/.test(x.name)&&observedResult(currentTest,x.value)){
   const d=touchRecord(),i=Number(x.name.at(-1));d.colorsSeen??=['',''];d.colorsSeen[i]=x.value;
-  d.saved=false;storeDraft();$('observationFeedback'+i).innerHTML=resultFeedback(currentTest,x.value);error('');
+  d.saved=false;storeDraft();$('observationFeedback'+i).innerHTML=resultFeedback(currentTest,x.value)+hypothesisFeedback(currentTest,d.guesses[i],x.value);
+  $('hypothesisReflection').hidden=!reflectionReady(currentTest,d);error('');
   $('saveState').textContent='שינויים טרם נשמרו';$('saveState').className='chip warn';
  }
  if(/^guess[01]$/.test(x.id)){const d=touchRecord();d.guesses[Number(x.id.at(-1))]=x.value;storeDraft();}

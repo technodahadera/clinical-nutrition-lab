@@ -117,3 +117,17 @@ test('form converts only chosen appearances to the unchanged classroom result co
  }
  assert.equal(observedResult('bogus','blue'),'');
 });
+
+test('hypothesis feedback is never scored and does not call unclear observations a mismatch',async()=>{
+ const {hypothesisStatus}=await import('./lab-observation.js');
+ for(const hypothesis of ['yes','no','unclear']){
+  assert.equal(hypothesisStatus(hypothesis,'unclear'),'inconclusive');
+  assert.equal(hypothesisStatus(hypothesis,''),'');
+ }
+ assert.equal(hypothesisStatus('yes','yes'),'matched');
+ assert.equal(hypothesisStatus('no','no'),'matched');
+ assert.equal(hypothesisStatus('yes','no'),'different');
+ assert.equal(hypothesisStatus('no','yes'),'different');
+ assert.equal(hypothesisStatus('unclear','yes'),'noPrediction');
+ assert.equal(hypothesisStatus('unclear','no'),'noPrediction');
+});
