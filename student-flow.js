@@ -26,10 +26,10 @@ export const INSTRUCTION={
   ],
   "sugar": [
     "העבירו את המיצוי מכל מזון למבחנה נפרדת ומסומנת.",
-    "הוסיפו בנדיקט לכל מבחנה לפי ההנחיה של המדריך.",
-    "העבירו את המבחנות לעמדת אמבט המים של המדריך.",
-    "חממו את המבחנות רק בפיקוח ישיר של המדריך.",
-    "השוו את הצבע והמשקע לביקורות.",
+    "טפטפו 20 טיפות בנדיקט לכל מבחנה.",
+    "הביאו את המבחנות לעמדת החימום של המדריך.",
+    "המדריך יכניס את המבחנות לכוס עם מים חמים על פלטה חשמלית.",
+    "כשהמדריך מאשר, השוו את צבע הדגימות ואת המשקע לביקורות.",
     "הזינו תוצאה לכל מזון."
   ]
 };
@@ -59,6 +59,7 @@ export function workState(d,t) {
  const step=Math.max(0,Math.min(t.steps.length-2,Number.isInteger(d.step)?d.step:0));
  const guessing=d.guesses?.length===2&&d.guesses.every(x=>typeof x==="string"&&Object.hasOwn(GUESS,x));
  if(!guessing)return {phase:d.flow==='guess'?'guess':'intro',step:0};
+ if(t.id==='sugar'&&d.flow==='legend')return {phase:'report',step};
  if(['intro','guess','prep','perform','legend','report'].includes(d.flow))return {phase:d.flow,step};
  if(d.saved||d.pending||d.stage===2)return {phase:'report',step};
  if(d.drying)return {phase:'perform',step:Math.min(6,t.steps.length-2)};
@@ -67,5 +68,5 @@ export function workState(d,t) {
 }
 export function afterWorkStep(test,step){
  if(test.id==='fat'&&step===5)return 'pause';
- return step>=test.steps.length-2?'legend':'perform';
+ return step>=test.steps.length-2?(test.id==='sugar'?'report':'legend'):'perform';
 }

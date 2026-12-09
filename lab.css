@@ -24,3 +24,22 @@ label{display:grid;gap:5px;font-weight:700}input:not([type=radio]),select,textar
 
 .lab-flow{max-width:960px;margin-inline:auto;border-block-start:4px solid var(--accent);padding:clamp(14px,2.5vw,28px)}.flow-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px}.flow-top .eyebrow{margin:0}.flow-top .btn{font-size:.85rem}.lab-flow h1{font-size:clamp(1.55rem,3.3vw,2.35rem);letter-spacing:normal;margin-bottom:12px;line-height:1.25}.flow-step{grid-template-columns:1fr 1.2fr;align-items:center}.flow-step .visual-guide{margin:0}.flow-hero{max-width:710px}.flow-count{font-size:.9rem;font-weight:700;color:#3b4590}.flow-hint{font-size:.92rem;color:#475577}.flow-actions{margin-top:16px}.flow-actions .primary,.flow-actions button[type=submit]{min-height:48px}.lab-flow #flowTitle:focus{outline:none}
 @media(max-width:650px){.flow-step{grid-template-columns:1fr;gap:10px}.flow-action-card .flow-step{display:flex;align-items:stretch;flex-direction:column}.flow-action-card .flow-step>div{display:contents}.flow-action-card .flow-step .visual-guide{order:1}.flow-action-card .flow-actions{order:2}.flow-action-card .flow-actions .primary{flex:1}}
+
+/* Benedict observation cards: color and text are both visible, never just color. */
+.benedict-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.benedict-sample{min-width:0;margin:0;padding:12px;border:1px solid #d8d1eb;border-radius:15px;background:#fbf9ff}
+.benedict-sample legend{padding:0 8px;font-weight:700;color:#393066}
+.benedict-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.benedict-choice{position:relative;display:block;font-size:.81rem;cursor:pointer}
+.benedict-choice input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.benedict-tile{display:grid;place-items:center;align-content:center;gap:4px;min-height:75px;height:100%;padding:5px 2px;text-align:center;line-height:1.2;background:#fff;border:2px solid #e2deed;border-radius:10px}
+.benedict-choice input:checked+.benedict-tile{border-color:#6750a0;background:#eee7fa;box-shadow:inset 0 0 0 1px #6750a0}
+.benedict-choice input:focus-visible+.benedict-tile{outline:2px solid #29164d;outline-offset:2px}
+.benedict-tube{display:block;position:relative;width:18px;height:31px;border:1px solid #8194a7;border-radius:2px 2px 7px 7px;background:linear-gradient(90deg,#dbe8f1,#fff 30%,#eff9ff 59%,#b4c7db);overflow:hidden}
+.benedict-tube i{position:absolute;bottom:0;inset-inline:1px;height:69%;border-radius:2px 2px 6px 6px;background:linear-gradient(90deg,var(--liquid),var(--liquid-light) 42%,var(--liquid-dark))}
+.benedict-tube i:after{content:"";position:absolute;inset:auto 0 0;height:42%;background:radial-gradient(circle at 3px 3px,#843415 1.1px,#ad503900 1.5px) 0 0/5px 5px,#aa4926;opacity:var(--sediment,0)}
+.benedict-unknown{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#eceaf2;color:#4b4264;font-size:1.15rem}
+.benedict-feedback{margin-top:9px;padding:8px 10px;border-radius:9px;background:#ede8f8;color:#382459;line-height:1.35}
+.benedict-feedback.yes{background:#e4f5ea;color:#164d34}.benedict-feedback.no{background:#e5f0fa;color:#193d62}
+.benedict-feedback small{display:block;margin-top:3px}
+@media(max-width:650px){.benedict-grid{grid-template-columns:1fr;gap:8px}.benedict-tile{min-height:61px}}

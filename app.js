@@ -1,5 +1,6 @@
-import {INSTRUCTION,COLOR_HINT,workState,afterWorkStep} from './student-flow.js?v=1';
-import {OVERVIEW_ART,STEPS_ART,COMPARE_STEP,stageVisual} from './visual-guide.js?v=1';
+import {BENEDICT_COLORS,BENEDICT_FEEDBACK,benedictResult} from './benedict.js?v=1';
+import {INSTRUCTION,COLOR_HINT,workState,afterWorkStep} from './student-flow.js?v=2';
+import {OVERVIEW_ART,STEPS_ART,COMPARE_STEP,stageVisual} from './visual-guide.js?v=2';
 import {RelayPeer} from './relay.js?v=roles1';
 import {createPair,digestHex,joinSecret,validInvite} from './secure.js?v=roles1';
 import {ACCESS_HASH} from './access.js?v=roles1';
@@ -132,8 +133,9 @@ function startStudent(reconnect=false){
     clearTimeout(initTimer);const was=net;net='online';snap=m.state;draft.cache=snap;storeDraft();if(was!=='online'){flush();if(tab==='test')render();}syncUI();
    }
    if(m.type==='ack'){
-     const v=draft.tests[m.test];if(v?.pending?.req!==m.req)return;v.saved=true;v.pending=null;storeDraft();notify('שתי התוצאות נקלטו במאגר הכיתתי.');
-     if(tab==='test'&&currentTest===m.test){const out=$('saveState');if(out){out.textContent='נקלט במאגר הכיתתי ✓';out.className='chip good';}}syncUI();
+     const v=draft.tests[m.test];if(v?.pending?.req!==m.req)return;v.saved=m.test!=='sugar'||!v.submittedColors||v.submittedColors.every((c,i)=>c===v.colorsSeen?.[i]);v.pending=null;storeDraft();
+     if(v.saved)notify('שתי התוצאות נקלטו במאגר הכיתתי.');
+     if(v.saved&&tab==='test'&&currentTest===m.test){const out=$('saveState');if(out){out.textContent='נקלט במאגר הכיתתי ✓';out.className='chip good';}}syncUI();
    }
    if(m.type==='declined')notify('המאגר לא קיבל את הרשומה. בדקו ששתי התוצאות וההשערות סומנו.');
   });
@@ -212,6 +214,25 @@ function examImage(t,i,captioned=false){
 function testTop(t){
  return `<div class="flow-top"><span class="eyebrow">${t.name} · ${t.method}</span>${btn('לכל הבדיקות','nav:research','secondary')}</div>`;
 }
+function colorSwatch(c){
+ if(!c.paint)return '<span class="benedict-unknown" aria-hidden="true">?</span>';
+ const [light,mid,dark]=c.paint,brick=c.id==='brick';
+ return `<span class="benedict-tube" aria-hidden="true" style="--liquid-light:${light};--liquid:${mid};--liquid-dark:${dark};${brick?'--sediment:1;':''}"><i></i></span>`;
+}
+function sugarFeedback(color){
+ const outcome=benedictResult(color), f=BENEDICT_FEEDBACK[outcome];
+ return f?`<div class="benedict-feedback ${outcome}"><b>${f[0]}</b><small>${f[1]}</small></div>`:'';
+}
+function sugarReport(d){
+ return `<p class="flow-hint">בחרו את הצבע שראיתם <b>אחרי החימום</b>, בכל מבחנה בנפרד.</p>
+ <form id="resultForm" class="stack"><div class="benedict-grid">${draft.foods.map((food,i)=>`<fieldset class="benedict-sample"><legend>${FOOD[food]}</legend>
+ <div class="benedict-choices">${BENEDICT_COLORS.map(c=>`<label class="benedict-choice">
+ <input type="radio" name="sugar${i}" value="${c.id}" ${d.colorsSeen?.[i]===c.id?'checked':''} required>
+ <span class="benedict-tile">${colorSwatch(c)}<span>${c.label}</span></span></label>`).join('')}</div>
+ <div id="sugarFeedback${i}" role="status" aria-live="polite" aria-atomic="true">${sugarFeedback(d.colorsSeen?.[i])}</div></fieldset>`).join('')}</div>
+ ${formErr}<div class="actions flow-actions"><button class="btn" type="submit">שמירת התוצאות</button>${btn('חזרה','flowBack')}<span id="saveState" class="chip ${d.saved?'good':d.pending?'warn':''}">${d.saved?'נשמר ✓':d.pending?'ממתין לחיבור':'טרם נשמר'}</span></div>
+ </form><p id="queue" class="muted flow-hint"></p>`;
+}
 function testBody(){
  const t=BY_TEST[currentTest],d=getRecord(t.id);
  const last=t.steps.length-1;
@@ -223,10 +244,13 @@ function testBody(){
  if(phase==='guess')return card(`${title('מה לדעתכם יקרה?')}<p>${t.question}</p><form id="guessForm" class="stack"><div class="fieldrow">${draft.foods.map((f,i)=>`<label>${FOOD[f]}<select id="guess${i}" required>${choiceOptions(GUESS,d.guesses[i])}</select></label>`).join('')}</div>${formErr}<div class="actions flow-actions"><button class="btn" type="submit">שמירה והמשך</button>${btn('חזרה','flowBack')}</div></form>`);
  if(phase==='prep')return card(`${title('הכינו את הציוד')}${list(t.tools)}<p class="notice warn">${t.safety}</p>${controls('הציוד מוכן','flowNext','prep')}`);
  if(phase==='perform'){
-  const note=t.id==='fat'&&step===6?`<p class="flow-hint">אם הנייר עדיין לח, חזרו אליו בהמשך.</p>`:'';
+  const note=t.id==='fat'&&step===6?`<p class="flow-hint">אם הנייר עדיין לח, חזרו אליו בהמשך.</p>`:
+   t.id==='sugar'&&step===3?`<p class="flow-hint"><b>ממתינים למדריך.</b> לא נוגעים בפלטה או במבחנות החמות.</p>`:
+   t.id==='sugar'&&step===4?`<p class="flow-hint">ביקורת חיובית: גלוקוז · ביקורת שלילית: מים.</p>`:'';
   return card(`<div class="overview flow-step"><div>${counter(step)}${title(esc(INSTRUCTION[t.id][step]))}${note}<div class="actions flow-actions">${btn('ביצעתי שלב זה','flowNext','primary')}${btn('חזרה','flowBack')}${t.id==='fat'&&step===6?btn('עדיין לא יבש','pauseFat','ghost'):''}</div></div>${examImage(t,step)}</div>`,'flow-action-card');
  }
  if(phase==='legend')return card(`${title('השוו לביקורות')}<div class="overview flow-step"><div><p><b>חיובית:</b> ${t.positive} · <b>שלילית:</b> ${t.negative}</p>${t.colors.map(([h,k],i)=>`<div class="legend-line"><span class="swatch" style="background:${h}" aria-hidden="true"></span><span><b>${k}:</b> ${COLOR_HINT[t.id][i]}</span></div>`).join('')}${controls('להזנת התוצאות','flowNext','legend')}</div>${examImage(t,COMPARE_STEP[t.id],true)}</div>`);
+ if(t.id==='sugar')return card(`${counter(last)}${title('איזה צבע ראיתם?')}${sugarReport(d)}`,'flow-benedict');
  return card(`${counter(last)}${title(esc(INSTRUCTION[t.id][last]))}<div class="overview flow-step"><div>
  <form id="resultForm" class="stack"><div class="fieldrow">${draft.foods.map((f,i)=>`<label>${FOOD[f]}<select id="res${i}" required>${choiceOptions(RESULT,d.results[i])}</select></label>`).join('')}</div>${formErr}
  <div class="actions flow-actions"><button class="btn" type="submit">שמירת התוצאות</button>${btn('חזרה','flowBack')}<span id="saveState" class="chip ${d.saved?'good':d.pending?'warn':''}">${d.saved?'נשמר ✓':d.pending?'ממתין לחיבור':'טרם נשמר'}</span></div></form><p id="queue" class="muted flow-hint"></p></div>${examImage(t,last)}</div>`);
@@ -325,7 +349,7 @@ function advanceFlow(){
  const next=afterWorkStep(t,step);
  if(next==='pause')return pauseFat();
  if(t.id==='fat'&&step===6)d.drying=false;
- if(next==='legend')return setFlow('legend');
+ if(next==='legend'||next==='report')return setFlow(next);
  setFlow('perform',step+1);
 }
 function rewindFlow(){
@@ -333,7 +357,7 @@ function rewindFlow(){
  if(phase==='prep')return setFlow('guess');
  if(phase==='perform')return step?setFlow('perform',step-1):setFlow('prep',0);
  if(phase==='legend')return setFlow('perform',BY_TEST[currentTest].steps.length-2);
- if(phase==='report')return setFlow('legend',BY_TEST[currentTest].steps.length-2);
+ if(phase==='report')return setFlow(currentTest==='sugar'?'perform':'legend',BY_TEST[currentTest].steps.length-2);
 }
 function csv(){
  const rows=host?Object.values(host.records):snap.records;
@@ -376,6 +400,11 @@ document.addEventListener('change',e=>{
  const x=e.target;if(!draft||screen!=='student')return;
  if(x.id==='caseId'){draft.meal={caseId:x.value,foods:['',''],reason:'',saved:false};storeDraft();render();}
  if(/^meal[01]$/.test(x.id)){draft.meal.foods[Number(x.id.at(-1))]=x.value;draft.meal.saved=false;storeDraft();refreshEvidence();$('mealSaved').textContent='טרם נשמר';$('mealSaved').className='chip';}
+ if(tab==='test'&&currentTest==='sugar'&&phase==='report'&&x.checked&&/^sugar[01]$/.test(x.name)&&benedictResult(x.value)){
+  const d=touchRecord(),i=Number(x.name.at(-1));d.colorsSeen??=['',''];d.colorsSeen[i]=x.value;
+  d.saved=false;storeDraft();$('sugarFeedback'+i).innerHTML=sugarFeedback(x.value);error('');
+  $('saveState').textContent='שינויים טרם נשמרו';$('saveState').className='chip warn';
+ }
  if(/^res[01]$/.test(x.id)){const d=touchRecord();d.results[Number(x.id.at(-1))]=x.value;d.saved=false;storeDraft();$('saveState').textContent='שינויים טרם נשמרו';$('saveState').className='chip warn';}
  if(/^guess[01]$/.test(x.id)){const d=touchRecord();d.guesses[Number(x.id.at(-1))]=x.value;storeDraft();}
 });
@@ -391,12 +420,15 @@ document.addEventListener('submit',e=>{
  }else if(form.id==='guessForm'){
   const d=touchRecord();d.guesses=[$('guess0').value,$('guess1').value];if(!d.guesses.every(x=>Object.hasOwn(GUESS,x))){error('בחרו השערה לכל מזון.');return;}setFlow('prep',0);
  }else if(form.id==='resultForm'){
-  const d=touchRecord();d.results=[$('res0').value,$('res1').value];
+  const d=touchRecord(), sugar=currentTest==='sugar';
+  if(sugar){d.colorsSeen=[0,1].map(i=>form.querySelector(`input[name=sugar${i}]:checked`)?.value||'');d.results=d.colorsSeen.map(benedictResult);}
+  else d.results=[$('res0').value,$('res1').value];
   if(!d.guesses.every(x=>Object.hasOwn(GUESS,x))){error('לפני השמירה מלאו גם את שתי ההשערות.');return;}
   if(!d.results.every(x=>Object.hasOwn(RESULT,x))){error('סמנו תוצאה לכל אחד משני המזונות.');return;}
   d.drying=false;
   if(mode==='live'){
     if(net==='taken'){error('ההרשמה לא הושלמה. חזרו לטופס ההרשמה או פנו למדריך.');return;}
+    if(sugar)d.submittedColors=[...d.colorsSeen];
     d.pending={type:'save',test:currentTest,results:[...d.results],guesses:[...d.guesses],req:ident()};
     d.saved=false;
     if(!storeDraft())notify('השמירה המקומית אינה זמינה. השאירו את המסך פתוח עד לקליטת התוצאה.');

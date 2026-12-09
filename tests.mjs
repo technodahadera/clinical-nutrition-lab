@@ -95,11 +95,19 @@ test('each lab explanation, instruction and comparison references a shipped illu
 
 test('step flow preserves saved and drying records, with no advance past a pending hypothesis',async()=>{
  const {INSTRUCTION,COLOR_HINT,workState,afterWorkStep}=await import('./student-flow.js');
- for(const t of TESTS){assert.equal(INSTRUCTION[t.id].length,t.steps.length);assert.equal(COLOR_HINT[t.id].length,t.colors.length);assert.equal(afterWorkStep(t,t.steps.length-2),'legend');}
+ for(const t of TESTS){assert.equal(INSTRUCTION[t.id].length,t.steps.length);assert.equal(COLOR_HINT[t.id].length,t.colors.length);assert.equal(afterWorkStep(t,t.steps.length-2),t.id==='sugar'?'report':'legend');}
  const [fat,protein]=TESTS;const guesses=['yes','no'];
  assert.deepEqual(workState({flow:'perform',step:3,guesses:['yes','']},fat),{phase:'intro',step:0});
  assert.deepEqual(workState({flow:'perform',step:3,guesses},protein),{phase:'perform',step:3});
  assert.deepEqual(workState({stage:2,step:0,guesses,saved:true},protein),{phase:'report',step:0});
  assert.deepEqual(workState({stage:1,step:6,guesses,drying:true},fat),{phase:'perform',step:6});
  assert.equal(afterWorkStep(fat,5),'pause');assert.equal(afterWorkStep(protein,1),'perform');
+});
+
+test('Benedict maps observed colors, not the food or amount; previous comparison advances to the color form', async()=>{
+ const {BENEDICT_COLORS,benedictResult}=await import('./benedict.js');
+ const {workState}=await import('./student-flow.js');
+ assert.deepEqual(BENEDICT_COLORS.map(({id})=>benedictResult(id)),['no','yes','yes','yes','yes','unclear']);
+ for(const value of ['','toString','__proto__',undefined])assert.equal(benedictResult(value),'');
+ assert.deepEqual(workState({flow:'legend',step:4,guesses:['yes','no']},TESTS.find(t=>t.id==='sugar')),{phase:'report',step:4});
 });
