@@ -12,7 +12,7 @@ function active(){
 test('12 selectable foods, four complete guides, three fictional meal options',()=>{
  assert.equal(FOODS.length,12);
  assert.equal(TESTS.length,4);
- for(const t of TESTS){assert.ok(t.steps.length>=5);assert.equal(t.colors.length,3);assert.ok(t.tools.length>=4&&(t.id==='sugar'||t.positive&&t.negative));}
+ for(const t of TESTS){assert.ok(t.steps.length>=4);assert.ok(t.tools.length>=7);assert.doesNotMatch(t.steps.join(' '),/ביקורת|ביקורות/);}
  assert.ok(CASES.every(c=>c.tests.length===2));assert.ok(ROOM.test(roomCode()));assert.equal(foodsValid(['bread','bread']),false);
  assert.equal(foodsValid(['bread','toString']),false);assert.equal(teamValid(31),false);
 });
@@ -81,38 +81,39 @@ test('only paired teacher and enrolled device can decrypt named payloads',async(
  await assert.rejects(unbox(inbound,cipher,'session|host'));
 });
 
-test('each lab explanation, instruction and comparison references a shipped illustration',async()=>{
+test('each practical step has an illustration and each test has an equipment tray',async()=>{
  const {access}=await import('node:fs/promises');
- const {OVERVIEW_ART,STEPS_ART,COMPARE_STEP,stageVisual}=await import('./visual-guide.js');
+ const {OVERVIEW_ART,STEPS_ART,stageVisual}=await import('./visual-guide.js');
  for(const t of TESTS){
   assert.equal(OVERVIEW_ART[t.id].length,2);
   await access(new URL('assets/lab-visuals/'+t.id+'-0.webp',import.meta.url));
-  for(let step=0;step<t.steps.length;step++)await access(new URL(stageVisual(t.id,step),import.meta.url));
-  if(t.id!=='fat')assert.equal(STEPS_ART[t.id].length,t.steps.length);
-  if(t.id==='sugar')await access(new URL('assets/lab-visuals/benedict-tray.svg',import.meta.url));
-  else assert(COMPARE_STEP[t.id]>=0&&COMPARE_STEP[t.id]<t.steps.length-1);
+  assert.equal(STEPS_ART[t.id].length,t.steps.length-1);
+  for(let step=0;step<t.steps.length-1;step++)await access(new URL(stageVisual(t.id,step),import.meta.url));
+  await access(new URL('assets/lab-visuals/'+(t.id==='sugar'?'benedict':t.id)+'-tray.svg',import.meta.url));
  }
 });
 
-test('step flow preserves saved and drying records, with no advance past a pending hypothesis',async()=>{
- const {INSTRUCTION,COLOR_HINT,workState,afterWorkStep}=await import('./student-flow.js');
- for(const t of TESTS){assert.equal(INSTRUCTION[t.id].length,t.steps.length);assert.equal(COLOR_HINT[t.id].length,t.colors.length);assert.equal(afterWorkStep(t,t.steps.length-2),t.id==='sugar'?'report':'legend');}
+test('flow keeps a completed report and substitutes the new screen for legacy comparisons',async()=>{
+ const {workState,afterWorkStep,migrateLabFlow,FAT_DRY_STEP}=await import('./student-flow.js');
  const [fat,protein]=TESTS;const guesses=['yes','no'];
+ for(const t of TESTS){
+  assert.equal(afterWorkStep(t,t.steps.length-2),'report');
+  assert.deepEqual(workState({flow:'legend',step:3,guesses},t),{phase:'report',step:Math.min(3,t.steps.length-2)});
+ }
  assert.deepEqual(workState({flow:'perform',step:3,guesses:['yes','']},fat),{phase:'intro',step:0});
- assert.deepEqual(workState({flow:'perform',step:3,guesses},protein),{phase:'perform',step:3});
  assert.deepEqual(workState({stage:2,step:0,guesses,saved:true},protein),{phase:'report',step:0});
- assert.deepEqual(workState({stage:1,step:6,guesses,drying:true},fat),{phase:'perform',step:6});
- assert.equal(afterWorkStep(fat,5),'pause');assert.equal(afterWorkStep(protein,1),'perform');
+ assert.equal(afterWorkStep(fat,FAT_DRY_STEP-1),'pause');
+ for(const [id,oldStep,drying,phase,newStep] of [['fat',6,true,'perform',4],['protein',1,false,'perform',2],['starch',2,false,'report',2],['sugar',4,false,'report',3]]){
+  const d={flow:'perform',step:oldStep,guesses,drying};migrateLabFlow(d,id);migrateLabFlow(d,id);
+  assert.deepEqual(workState(d,TESTS.find(t=>t.id===id)),{phase,step:newStep});
+ }
 });
 
-test('Benedict maps observed colors, not the food or amount; previous comparison advances to the color form', async()=>{
- const {BENEDICT_COLORS,benedictResult}=await import('./benedict.js');
- const {workState,migrateSugarFlow}=await import('./student-flow.js');
- assert.deepEqual(BENEDICT_COLORS.map(({id})=>benedictResult(id)),['no','yes','yes','yes','yes','unclear']);
- for(const value of ['','toString','__proto__',undefined])assert.equal(benedictResult(value),'');
- assert.deepEqual(workState({flow:'legend',step:4,guesses:['yes','no']},TESTS.find(t=>t.id==='sugar')),{phase:'report',step:3});
- for(const [oldStep,phase,newStep] of [[0,'perform',0],[1,'perform',2],[2,'perform',3],[3,'perform',3],[4,'report',3]]){
-  const d={flow:'perform',step:oldStep,guesses:['yes','no']}; migrateSugarFlow(d);migrateSugarFlow(d);
-  assert.deepEqual(workState(d,TESTS.find(t=>t.id==='sugar')),{phase,step:newStep});
+test('form converts only chosen appearances to the unchanged classroom result codes',async()=>{
+ const {OBSERVATIONS,observedResult}=await import('./lab-observation.js');
+ for(const [test,values] of Object.entries({fat:['yes','no','unclear'],protein:['yes','no','unclear'],starch:['yes','no','unclear'],sugar:['no','yes','yes','yes','yes','unclear']})){
+  assert.deepEqual(OBSERVATIONS[test].choices.map(c=>observedResult(test,c.id)),values);
+  for(const invalid of ['','toString','__proto__',undefined])assert.equal(observedResult(test,invalid),'');
  }
+ assert.equal(observedResult('bogus','blue'),'');
 });

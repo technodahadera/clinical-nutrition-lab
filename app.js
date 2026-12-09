@@ -1,10 +1,10 @@
-import {BENEDICT_COLORS,BENEDICT_FEEDBACK,benedictResult} from './benedict.js?v=2';
-import {INSTRUCTION,COLOR_HINT,workState,afterWorkStep,migrateSugarFlow} from './student-flow.js?v=3';
-import {OVERVIEW_ART,STEPS_ART,COMPARE_STEP,stageVisual} from './visual-guide.js?v=3';
+import {OBSERVATIONS,observedResult} from './lab-observation.js?v=1';
+import {workState,afterWorkStep,migrateLabFlow,FAT_DRY_STEP} from './student-flow.js?v=4';
+import {OVERVIEW_ART,STEPS_ART,stageVisual} from './visual-guide.js?v=4';
 import {RelayPeer} from './relay.js?v=roles1';
 import {createPair,digestHex,joinSecret,validInvite} from './secure.js?v=roles1';
 import {ACCESS_HASH} from './access.js?v=roles1';
-import {FOODS,FOOD,TESTS,BY_TEST,RESULT,GUESS,CASES} from './data.js';
+import {FOODS,FOOD,TESTS,BY_TEST,RESULT,GUESS,CASES} from './data.js?v=observations1';
 import {ROOM,teamValid,parseNames,labelFor,foodsValid,ident,roomCode,readObj,newRoom,publicState,register,save,byCell,verdict} from './core.js?v=flow1';
 const main=document.querySelector('#main'),bar=document.querySelector('#session'), toast=document.querySelector('#toast');
 const key='technoda-nutrition-lab-v1/', fragment=new URLSearchParams(location.hash.slice(1));
@@ -133,7 +133,7 @@ function startStudent(reconnect=false){
     clearTimeout(initTimer);const was=net;net='online';snap=m.state;draft.cache=snap;storeDraft();if(was!=='online'){flush();if(tab==='test')render();}syncUI();
    }
    if(m.type==='ack'){
-     const v=draft.tests[m.test];if(v?.pending?.req!==m.req)return;v.saved=m.test!=='sugar'||!v.submittedColors||v.submittedColors.every((c,i)=>c===v.colorsSeen?.[i]);v.pending=null;storeDraft();
+     const v=draft.tests[m.test];if(v?.pending?.req!==m.req)return;v.saved=!v.submittedColors||v.submittedColors.every((c,i)=>c===v.colorsSeen?.[i]);v.pending=null;storeDraft();
      if(v.saved)notify('שתי התוצאות נקלטו במאגר הכיתתי.');
      if(v.saved&&tab==='test'&&currentTest===m.test){const out=$('saveState');if(out){out.textContent='נקלט במאגר הכיתתי ✓';out.className='chip good';}}syncUI();
    }
@@ -207,9 +207,8 @@ function model(t){
  const [alt,caption]=OVERVIEW_ART[t.id];
  return artFigure('assets/lab-visuals/'+t.id+'-0.webp',alt,caption,'visual-model');
 }
-function examImage(t,i,captioned=false){
- const [alt,caption]=STEPS_ART[t.id]?.[i]||[`המחשת שלב ${i+1}: ${t.steps[i]}`,i===7?'המסך בתמונה להמחשה. הזינו רק תוצאות שקיבלתם.':'המחשה לשלב '+(i+1)];
- return artFigure(stageVisual(t.id,i),alt,captioned?caption:'','visual-steps');
+function examImage(t,i){
+ return artFigure(stageVisual(t.id,i),STEPS_ART[t.id][i][0],'','visual-steps');
 }
 function testTop(t){
  return `<div class="flow-top"><span class="eyebrow">${t.name} · ${t.method}</span>${btn('לכל הבדיקות','nav:research','secondary')}</div>`;
@@ -217,25 +216,32 @@ function testTop(t){
 function colorSwatch(c){
  if(!c.paint)return '<span class="benedict-unknown" aria-hidden="true">?</span>';
  const [light,mid,dark]=c.paint,brick=c.id==='brick';
- return `<span class="benedict-tube" aria-hidden="true" style="--liquid-light:${light};--liquid:${mid};--liquid-dark:${dark};${brick?'--sediment:1;':''}"><i></i></span>`;
+ return `<span class="benedict-tube swatch-${c.shape||'tube'} ${c.id==='plain'?'swatch-plain':''}" aria-hidden="true" style="--liquid-light:${light};--liquid:${mid};--liquid-dark:${dark};${brick?'--sediment:1;':''}"><i></i></span>`;
 }
-function sugarFeedback(color){
- const outcome=benedictResult(color), f=BENEDICT_FEEDBACK[outcome];
+function resultFeedback(id,color){
+ const outcome=observedResult(id,color), f=OBSERVATIONS[id].feedback[outcome];
  return f?`<div class="benedict-feedback ${outcome}"><b>${f[0]}</b><small>${f[1]}</small></div>`:'';
 }
-function sugarReport(d){
- return `<p class="flow-hint">בחרו את הצבע שראיתם <b>אחרי החימום</b>, בכל מבחנה בנפרד.</p>
+function visualReport(id,d){
+ const spec=OBSERVATIONS[id];
+ return `<p class="flow-hint">${spec.hint}</p>
  <form id="resultForm" class="stack"><div class="benedict-grid">${draft.foods.map((food,i)=>`<fieldset class="benedict-sample"><legend>${FOOD[food]}</legend>
- <div class="benedict-choices">${BENEDICT_COLORS.map(c=>`<label class="benedict-choice">
- <input type="radio" name="sugar${i}" value="${c.id}" ${d.colorsSeen?.[i]===c.id?'checked':''} required>
+ <div class="benedict-choices">${spec.choices.map(c=>`<label class="benedict-choice">
+ <input type="radio" name="observation${i}" value="${c.id}" ${d.colorsSeen?.[i]===c.id?'checked':''} required>
  <span class="benedict-tile">${colorSwatch(c)}<span>${c.label}</span></span></label>`).join('')}</div>
- <div id="sugarFeedback${i}" role="status" aria-live="polite" aria-atomic="true">${sugarFeedback(d.colorsSeen?.[i])}</div></fieldset>`).join('')}</div>
+ <div id="observationFeedback${i}" role="status" aria-live="polite" aria-atomic="true">${resultFeedback(id,d.colorsSeen?.[i])}</div></fieldset>`).join('')}</div>
  ${formErr}<div class="actions flow-actions"><button class="btn" type="submit">שמירת התוצאות</button>${btn('חזרה','flowBack')}<span id="saveState" class="chip ${d.saved?'good':d.pending?'warn':''}">${d.saved?'נשמר ✓':d.pending?'ממתין לחיבור':'טרם נשמר'}</span></div>
  </form><p id="queue" class="muted flow-hint"></p>`;
 }
-function sugarTray(){
- const tags=[['samples','דגימות מזון'],['board','קרש חיתוך קטן'],['knife','סכין פלסטיק חד־פעמית'],['goggles','משקפי מגן'],['tubes','מבחנות מסומנות'],['rack','מעמד למבחנות'],['reagent','תמיסת בנדיקט'],['dropper','טפטפת']];
- return `<figure class="sugar-tray" aria-label="מגש הציוד לבדיקת סוכרים"><img src="assets/lab-visuals/benedict-tray.svg" alt="" width="720" height="565">${tags.map(([k,label])=>`<span class="tray-label tray-${k}">${label}</span>`).join('')}</figure>`;
+function equipmentTray(t){
+ const common=['samples','board','knife'], extras={
+  sugar:['goggles','tubes','rack','reagent','dropper'],
+  fat:['paper','pencil','spread','drying'],
+  protein:['goggles','tubes','rack','reagents','dropper'],
+  starch:['goggles','dishes','reagent','dropper']
+ };
+ const labels=t.id==='sugar'?['דגימות מזון','קרש חיתוך קטן','סכין פלסטיק חד־פעמית','משקפי מגן','מבחנות מסומנות','מעמד למבחנות','תמיסת בנדיקט','טפטפת']:t.tools;
+ return `<figure class="sugar-tray tray-kind-${t.id}" aria-label="מגש הציוד: ${t.name}"><img src="assets/lab-visuals/${t.id==='sugar'?'benedict':t.id}-tray.svg" alt="" width="720" height="565">${[...common,...extras[t.id]].map((k,i)=>`<span class="tray-label tray-${k}">${labels[i]}</span>`).join('')}</figure>`;
 }
 function testBody(){
  const t=BY_TEST[currentTest],d=getRecord(t.id);
@@ -246,19 +252,15 @@ function testBody(){
  const counter=i=>`<p class="flow-count">שלב ${i+1} מתוך ${t.steps.length}</p>`;
  if(phase==='intro')return card(`${title('מה תפקיד הרכיב בגוף?')}<p>${t.bio}</p><div class="flow-hero">${model(t)}</div>${controls('להשערה','flowNext')}`);
  if(phase==='guess')return card(`${title('מה לדעתכם יקרה?')}<p>${t.question}</p><form id="guessForm" class="stack"><div class="fieldrow">${draft.foods.map((f,i)=>`<label>${FOOD[f]}<select id="guess${i}" required>${choiceOptions(GUESS,d.guesses[i])}</select></label>`).join('')}</div>${formErr}<div class="actions flow-actions"><button class="btn" type="submit">שמירה והמשך</button>${btn('חזרה','flowBack')}</div></form>`);
- if(phase==='prep'&&t.id==='sugar')return card(`${title('הכינו את מגש הציוד')}${sugarTray()}<p class="flow-hint">הרכיבו משקפי מגן. אין לטעום מהדגימות.</p>${controls('הציוד מוכן','flowNext','prep')}`,'flow-sugar-prep');
- if(phase==='prep')return card(`${title('הכינו את הציוד')}${list(t.tools)}<p class="notice warn">${t.safety}</p>${controls('הציוד מוכן','flowNext','prep')}`);
+ if(phase==='prep')return card(`${title('הכינו את מגש הציוד')}${equipmentTray(t)}<p class="flow-hint">${t.id==='sugar'?'הרכיבו משקפי מגן. אין לטעום מהדגימות.':t.safety}</p>${controls('הציוד מוכן','flowNext','prep')}`,'flow-sugar-prep');
  if(phase==='perform'){
-  const note=t.id==='fat'&&step===6?`<p class="flow-hint">אם הנייר עדיין לח, חזרו אליו בהמשך.</p>`:
-   t.id==='sugar'&&step===0?`<p class="flow-hint">על קרש החיתוך, <b>בסכין חד־פעמית מפלסטיק בלבד</b>. דגימה נוזלית לא חותכים.</p>`:
+  const note=step===0?`<p class="flow-hint">על קרש החיתוך, <b>בסכין חד־פעמית מפלסטיק בלבד</b>. הפרידו בין הדגימות. דגימה נוזלית לא חותכים.</p>`:
+   t.id==='fat'&&step===2?`<p class="flow-hint">השתמשו בכלי מריחה נפרד לכל דגימה.</p>`:
+   t.id==='fat'&&step===FAT_DRY_STEP-1?`<p class="flow-hint">בזמן הייבוש תוכלו להמשיך לבדיקה אחרת.</p>`:
    t.id==='sugar'&&step===3?`<p class="flow-hint"><b>ממתינים לאישור המדריך.</b> לא נוגעים בפלטה או במבחנות החמות.</p>`:'';
-  return card(`<div class="overview flow-step"><div>${counter(step)}${title(esc(INSTRUCTION[t.id][step]))}${note}<div class="actions flow-actions">${btn('ביצעתי שלב זה','flowNext','primary')}${btn('חזרה','flowBack')}${t.id==='fat'&&step===6?btn('עדיין לא יבש','pauseFat','ghost'):''}</div></div>${examImage(t,step)}</div>`,'flow-action-card');
+  return card(`<div class="overview flow-step"><div>${counter(step)}${title(esc(t.steps[step]))}${note}<div class="actions flow-actions">${btn('ביצעתי שלב זה','flowNext','primary')}${btn('חזרה','flowBack')}${t.id==='fat'&&step===FAT_DRY_STEP?btn('עדיין לא יבש','pauseFat','ghost'):''}</div></div>${examImage(t,step)}</div>`,'flow-action-card');
  }
- if(phase==='legend'&&t.id!=='sugar')return card(`${title('השוו לביקורות')}<div class="overview flow-step"><div><p><b>חיובית:</b> ${t.positive} · <b>שלילית:</b> ${t.negative}</p>${t.colors.map(([h,k],i)=>`<div class="legend-line"><span class="swatch" style="background:${h}" aria-hidden="true"></span><span><b>${k}:</b> ${COLOR_HINT[t.id][i]}</span></div>`).join('')}${controls('להזנת התוצאות','flowNext','legend')}</div>${examImage(t,COMPARE_STEP[t.id],true)}</div>`);
- if(t.id==='sugar')return card(`${counter(last)}${title('איזה צבע ראיתם?')}${sugarReport(d)}`,'flow-benedict');
- return card(`${counter(last)}${title(esc(INSTRUCTION[t.id][last]))}<div class="overview flow-step"><div>
- <form id="resultForm" class="stack"><div class="fieldrow">${draft.foods.map((f,i)=>`<label>${FOOD[f]}<select id="res${i}" required>${choiceOptions(RESULT,d.results[i])}</select></label>`).join('')}</div>${formErr}
- <div class="actions flow-actions"><button class="btn" type="submit">שמירת התוצאות</button>${btn('חזרה','flowBack')}<span id="saveState" class="chip ${d.saved?'good':d.pending?'warn':''}">${d.saved?'נשמר ✓':d.pending?'ממתין לחיבור':'טרם נשמר'}</span></div></form><p id="queue" class="muted flow-hint"></p></div>${examImage(t,last)}</div>`);
+ return card(`${counter(last)}${title(t.id==='fat'?'איזה כתם ראיתם?':'איזה צבע ראיתם?')}${visualReport(t.id,d)}`,'flow-benedict');
 }
 function matrixCell(rows,food,test){
  if(!rows?.length)return '<span class="blank">טרם הוזן</span>';
@@ -335,34 +337,32 @@ function focusFlow(){
 }
 function openTest(id){
  if(screen!=='student'||!Object.hasOwn(BY_TEST,id))return;
- currentTest=id;const d=touchRecord();if(id==='sugar'){migrateSugarFlow(d);storeDraft();}const s=workState(d,BY_TEST[id]);phase=s.phase;step=s.step;tab='test';render();focusFlow();
+ currentTest=id;const d=touchRecord();migrateLabFlow(d,id);storeDraft();const s=workState(d,BY_TEST[id]);phase=s.phase;step=s.step;tab='test';render();focusFlow();
 }
 function setFlow(next,i=step){
  if(screen!=='student'||tab!=='test'||!currentTest)return;
  const d=touchRecord();phase=next;step=i;d.flow=phase;d.step=step;storeDraft();render();focusFlow();
 }
 function pauseFat(){
- const d=touchRecord();d.drying=true;d.flow='perform';d.step=6;storeDraft();
+ const d=touchRecord();d.drying=true;d.flow='perform';d.step=FAT_DRY_STEP;storeDraft();
  tab='research';render();focusTop();notify('הנייר בייבוש. חזרו לבדיקת השומן כשהוא יבש.');
 }
 function advanceFlow(){
  const t=BY_TEST[currentTest],d=touchRecord();
  if(phase==='intro')return setFlow('guess');
  if(phase==='prep')return setFlow('perform',0);
- if(phase==='legend')return setFlow('report');
  if(phase!=='perform')return;
  const next=afterWorkStep(t,step);
  if(next==='pause')return pauseFat();
- if(t.id==='fat'&&step===6)d.drying=false;
- if(next==='legend'||next==='report')return setFlow(next);
+ if(t.id==='fat'&&step===FAT_DRY_STEP)d.drying=false;
+ if(next==='report')return setFlow(next);
  setFlow('perform',step+1);
 }
 function rewindFlow(){
  if(phase==='guess')return setFlow('intro');
  if(phase==='prep')return setFlow('guess');
  if(phase==='perform')return step?setFlow('perform',step-1):setFlow('prep',0);
- if(phase==='legend')return setFlow('perform',BY_TEST[currentTest].steps.length-2);
- if(phase==='report')return setFlow(currentTest==='sugar'?'perform':'legend',BY_TEST[currentTest].steps.length-2);
+ if(phase==='report')return setFlow('perform',BY_TEST[currentTest].steps.length-2);
 }
 function csv(){
  const rows=host?Object.values(host.records):snap.records;
@@ -393,7 +393,7 @@ document.addEventListener('click',async e=>{
  else if(a==='test')openTest(v);
  else if(a==='flowNext'&&screen==='student'&&tab==='test')advanceFlow();
  else if(a==='flowBack'&&screen==='student'&&tab==='test')rewindFlow();
- else if(a==='pauseFat'&&screen==='student'&&tab==='test'&&currentTest==='fat'&&phase==='perform'&&step===6)pauseFat();
+ else if(a==='pauseFat'&&screen==='student'&&tab==='test'&&currentTest==='fat'&&phase==='perform'&&step===FAT_DRY_STEP)pauseFat();
  else if(a==='switchTeam'){closeNet();active(null);joinOptions={names:draft.names.join(', '),a:draft.foods[0],b:draft.foods[1]};menu('join');}
 });
 document.addEventListener('input',e=>{
@@ -405,12 +405,11 @@ document.addEventListener('change',e=>{
  const x=e.target;if(!draft||screen!=='student')return;
  if(x.id==='caseId'){draft.meal={caseId:x.value,foods:['',''],reason:'',saved:false};storeDraft();render();}
  if(/^meal[01]$/.test(x.id)){draft.meal.foods[Number(x.id.at(-1))]=x.value;draft.meal.saved=false;storeDraft();refreshEvidence();$('mealSaved').textContent='טרם נשמר';$('mealSaved').className='chip';}
- if(tab==='test'&&currentTest==='sugar'&&phase==='report'&&x.checked&&/^sugar[01]$/.test(x.name)&&benedictResult(x.value)){
+ if(tab==='test'&&phase==='report'&&x.checked&&/^observation[01]$/.test(x.name)&&observedResult(currentTest,x.value)){
   const d=touchRecord(),i=Number(x.name.at(-1));d.colorsSeen??=['',''];d.colorsSeen[i]=x.value;
-  d.saved=false;storeDraft();$('sugarFeedback'+i).innerHTML=sugarFeedback(x.value);error('');
+  d.saved=false;storeDraft();$('observationFeedback'+i).innerHTML=resultFeedback(currentTest,x.value);error('');
   $('saveState').textContent='שינויים טרם נשמרו';$('saveState').className='chip warn';
  }
- if(/^res[01]$/.test(x.id)){const d=touchRecord();d.results[Number(x.id.at(-1))]=x.value;d.saved=false;storeDraft();$('saveState').textContent='שינויים טרם נשמרו';$('saveState').className='chip warn';}
  if(/^guess[01]$/.test(x.id)){const d=touchRecord();d.guesses[Number(x.id.at(-1))]=x.value;storeDraft();}
 });
 document.addEventListener('submit',e=>{
@@ -425,15 +424,15 @@ document.addEventListener('submit',e=>{
  }else if(form.id==='guessForm'){
   const d=touchRecord();d.guesses=[$('guess0').value,$('guess1').value];if(!d.guesses.every(x=>Object.hasOwn(GUESS,x))){error('בחרו השערה לכל מזון.');return;}setFlow('prep',0);
  }else if(form.id==='resultForm'){
-  const d=touchRecord(), sugar=currentTest==='sugar';
-  if(sugar){d.colorsSeen=[0,1].map(i=>form.querySelector(`input[name=sugar${i}]:checked`)?.value||'');d.results=d.colorsSeen.map(benedictResult);}
-  else d.results=[$('res0').value,$('res1').value];
+  const d=touchRecord();
+  d.colorsSeen=[0,1].map(i=>form.querySelector(`input[name=observation${i}]:checked`)?.value||'');
+  d.results=d.colorsSeen.map(x=>observedResult(currentTest,x));
   if(!d.guesses.every(x=>Object.hasOwn(GUESS,x))){error('לפני השמירה מלאו גם את שתי ההשערות.');return;}
   if(!d.results.every(x=>Object.hasOwn(RESULT,x))){error('סמנו תוצאה לכל אחד משני המזונות.');return;}
   d.drying=false;
   if(mode==='live'){
     if(net==='taken'){error('ההרשמה לא הושלמה. חזרו לטופס ההרשמה או פנו למדריך.');return;}
-    if(sugar)d.submittedColors=[...d.colorsSeen];
+    d.submittedColors=[...d.colorsSeen];
     d.pending={type:'save',test:currentTest,results:[...d.results],guesses:[...d.guesses],req:ident()};
     d.saved=false;
     if(!storeDraft())notify('השמירה המקומית אינה זמינה. השאירו את המסך פתוח עד לקליטת התוצאה.');
