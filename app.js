@@ -1,10 +1,10 @@
-import {OBSERVATIONS,observedResult,hypothesisStatus} from './lab-observation.js?v=2';
+import {OBSERVATIONS,observedResult,hypothesisStatus} from './lab-observation.js?v=3';
 import {workState,afterWorkStep,migrateLabFlow,FAT_DRY_STEP} from './student-flow.js?v=4';
 import {OVERVIEW_ART,STEPS_ART,stageVisual} from './visual-guide.js?v=4';
 import {RelayPeer} from './relay.js?v=roles1';
 import {createPair,digestHex,joinSecret,validInvite} from './secure.js?v=roles1';
 import {ACCESS_HASH} from './access.js?v=roles1';
-import {FOODS,FOOD,TESTS,BY_TEST,RESULT,GUESS,CASES} from './data.js?v=observations1';
+import {FOODS,FOOD,TESTS,BY_TEST,RESULT,GUESS,CASES} from './data.js?v=sugars1';
 import {ROOM,teamValid,parseNames,labelFor,foodsValid,ident,roomCode,readObj,newRoom,publicState,register,save,byCell,verdict} from './core.js?v=flow1';
 const main=document.querySelector('#main'),bar=document.querySelector('#session'), toast=document.querySelector('#toast');
 const key='technoda-nutrition-lab-v1/', fragment=new URLSearchParams(location.hash.slice(1));

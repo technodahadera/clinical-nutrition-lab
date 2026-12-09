@@ -1,4 +1,4 @@
-import {BENEDICT_COLORS,BENEDICT_FEEDBACK} from './benedict.js?v=2';
+import {BENEDICT_COLORS,BENEDICT_FEEDBACK} from './benedict.js?v=3';
 const choice=(id,label,result,paint,shape)=>({id,label,result,paint,shape});
 const unclear=choice('unclear','לא ברור / מראה אחר','unclear');
 export const OBSERVATIONS={
