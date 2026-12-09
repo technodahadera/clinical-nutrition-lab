@@ -48,9 +48,9 @@ test('isolated rooms, duplicate team rejection, malformed records, and reassignm
 
 test('named teams use independent IDs and do not expose first names in the shared snapshot', async () => {
  const {parseNames,labelFor,ident}=await import('./core.js');
- assert.deepEqual(parseNames(' נועה, אורי '),['נועה','אורי']);
- assert.equal(parseNames('משה כהן'),null);
- assert.equal(parseNames('אורי, '),null);
+ assert.deepEqual(parseNames(' יוסי, חיים ויונתן '),['יוסי, חיים ויונתן']);
+ assert.deepEqual(parseNames('  נועה    אורי וליה '),['נועה אורי וליה']);
+ assert.equal(parseNames(''),null);
  assert.equal(parseNames('<img>'),null);
  const room=newRoom('MN478F');
  const a=ident(),b=ident();
@@ -60,7 +60,7 @@ test('named teams use independent IDs and do not expose first names in the share
  const view=publicState(room);
  assert.deepEqual(view.teams,[a,b]);
  assert.equal(labelFor(b,view.teams),'דיווח 2');
- assert.deepEqual(room.teams[b].names,['נועה','אורי']);
+ assert.deepEqual(room.teams[b].names,['נועה, אורי']);
  assert.doesNotMatch(JSON.stringify(view),/נועה|אורי|token|names/);
 });
 
@@ -91,4 +91,15 @@ test('each lab explanation, instruction and comparison references a shipped illu
   if(t.id!=='fat')assert.equal(STEPS_ART[t.id].length,t.steps.length);
   assert(COMPARE_STEP[t.id]>=0&&COMPARE_STEP[t.id]<t.steps.length-1);
  }
+});
+
+test('step flow preserves saved and drying records, with no advance past a pending hypothesis',async()=>{
+ const {INSTRUCTION,COLOR_HINT,workState,afterWorkStep}=await import('./student-flow.js');
+ for(const t of TESTS){assert.equal(INSTRUCTION[t.id].length,t.steps.length);assert.equal(COLOR_HINT[t.id].length,t.colors.length);assert.equal(afterWorkStep(t,t.steps.length-2),'legend');}
+ const [fat,protein]=TESTS;const guesses=['yes','no'];
+ assert.deepEqual(workState({flow:'perform',step:3,guesses:['yes','']},fat),{phase:'intro',step:0});
+ assert.deepEqual(workState({flow:'perform',step:3,guesses},protein),{phase:'perform',step:3});
+ assert.deepEqual(workState({stage:2,step:0,guesses,saved:true},protein),{phase:'report',step:0});
+ assert.deepEqual(workState({stage:1,step:6,guesses,drying:true},fat),{phase:'perform',step:6});
+ assert.equal(afterWorkStep(fat,5),'pause');assert.equal(afterWorkStep(protein,1),'perform');
 });

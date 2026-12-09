@@ -1,9 +1,10 @@
+import {INSTRUCTION,COLOR_HINT,workState,afterWorkStep} from './student-flow.js?v=1';
 import {OVERVIEW_ART,STEPS_ART,COMPARE_STEP,stageVisual} from './visual-guide.js?v=1';
 import {RelayPeer} from './relay.js?v=roles1';
 import {createPair,digestHex,joinSecret,validInvite} from './secure.js?v=roles1';
 import {ACCESS_HASH} from './access.js?v=roles1';
 import {FOODS,FOOD,TESTS,BY_TEST,RESULT,GUESS,CASES} from './data.js';
-import {ROOM,teamValid,parseNames,labelFor,foodsValid,ident,roomCode,readObj,newRoom,publicState,register,save,byCell,verdict} from './core.js?v=roles1';
+import {ROOM,teamValid,parseNames,labelFor,foodsValid,ident,roomCode,readObj,newRoom,publicState,register,save,byCell,verdict} from './core.js?v=flow1';
 const main=document.querySelector('#main'),bar=document.querySelector('#session'), toast=document.querySelector('#toast');
 const key='technoda-nutrition-lab-v1/', fragment=new URLSearchParams(location.hash.slice(1));
 const teacherPage=document.body.dataset.role==='teacher', slot=teacherPage?'active-coach-v4':'active-student-v4';
@@ -29,13 +30,13 @@ const status=(kind='')=>tag(coachMsg[net]||coachMsg.idle,net==='online'?'good':k
 const roomLnk=()=>{const x=new URL('students.html',location.href);x.hash='join='+[room,host.access.secret,host.access.pub].join('.');return x.href;};
 const namesVisible=()=>teacherPage&&teacherOpen&&screen==='host'&&(project?showProjectedNames:showRoster);
 const displayNames=(t)=>namesVisible()&&host?.teams[t]?.names?.length?host.teams[t].names.join(', '):labelFor(t,snap.teams);
-let screen=teacherPage?'locked':studentInvite?'join':'home', tab='research', mode=studentInvite?'live':'', room='', net='idle', host=null, draft=null, snap={records:[],teams:[],revision:-1}, peer=null, conn=null, peers=new Map(), initTimer=0, retryTimer=0, noticeTimer=0, gen=0, currentTest='', stage=0, step=0, project=false, joinOptions={};
+let screen=teacherPage?'locked':studentInvite?'join':'home', tab='research', mode=studentInvite?'live':'', room='', net='idle', host=null, draft=null, snap={records:[],teams:[],revision:-1}, peer=null, conn=null, peers=new Map(), initTimer=0, retryTimer=0, noticeTimer=0, gen=0, currentTest='', phase='intro', step=0, project=false, joinOptions={};
 let draftKey='';
 function notify(msg){clearTimeout(noticeTimer);toast.textContent=msg;toast.hidden=false;noticeTimer=setTimeout(()=>toast.hidden=true,5200);}
 function error(msg){if($('formError'))$('formError').textContent=msg;else notify(msg);}
 function focusTop(){main.focus({preventScroll:true});window.scrollTo(0,0);}
 function menu(to){if(teacherPage&&!teacherOpen&&to!=='locked')return;screen=to;render();focusTop();}
-const getRecord=(tid)=>draft?.tests?.[tid]||{guesses:['',''],results:['',''],saved:false,pending:null,step:0,stage:0};
+const getRecord=(tid)=>draft?.tests?.[tid]||{guesses:['',''],results:['',''],saved:false,pending:null,step:0,flow:'intro'};
 const touchRecord=()=>draft.tests[currentTest]??=(getRecord(currentTest));
 const storeDraft=()=>persist(draftKey,draft);
 const contacts=()=>[...peers.keys()].filter(c=>c.open&&peers.get(c)?.team).length;
@@ -175,7 +176,7 @@ function welcome(){
 function join(){
  return `<section class="hero compact"><div class="hero-copy"><p class="eyebrow">כניסת צוות · משימת החקר</p><h1>קחו את שני המזונות שקיבלתם</h1><p>בכל בדיקה העלו השערה לכל מזון, בדקו בכלים נפרדים והשוו לביקורות לפני שתשמרו. התחילו בכתם השומן כדי שהנייר יתייבש בזמן שתמשיכו.</p></div><img src="assets/visual-0.webp" alt="מגש המזונות של המעבדה"></section>
  <section class="panel"><h2>${mode==='demo'?'פתיחת תרגול':'הרשמה ובחירת דגימות'}</h2><form id="joinForm" class="stack">
- <label for="names">השמות הפרטיים של חברי הצוות</label><input id="names" aria-describedby="names-help" maxlength="100" autocomplete="off" spellcheck="false" placeholder="למשל: נועה, אורי" value="${esc(joinOptions.names||'')}" required><small id="names-help">עד חמישה שמות פרטיים, מופרדים בפסיקים. בלי שמות משפחה. השמות לא מוצגים בטבלת התלמידים. בכיתה, המדריך יכול לבחור אם להציג אותם על המסך.</small>
+ <label for="names">השמות הפרטיים של חברי הצוות</label><input id="names" aria-describedby="names-help" maxlength="100" autocomplete="off" spellcheck="false" placeholder="למשל: יוסי, חיים ויונתן" value="${esc(joinOptions.names||'')}" required><small id="names-help">שמות פרטיים בלבד, איך שנוח לכם לכתוב. לא צריך פסיקים.</small>
  <div class="fieldrow"><label>מזון א׳<select id="foodA" required>${foodOptions(joinOptions.a||'')}</select></label><label>מזון ב׳<select id="foodB" required>${foodOptions(joinOptions.b||'')}</select></label></div>
  ${formErr}<div class="row"><button type="submit" class="btn">להתחלת החקר</button>${btn('חזרה','home')}</div></form>
  <div class="notice warn"><strong>בטיחות לפני הכול:</strong> לא טועמים מהדגימות. עובדים בכלים נפרדים ומסומנים, לפי כללי המעבדה ובפיקוח המדריך. החימום נעשה בפיקוח ישיר של המדריך בלבד.</div></section>`;
@@ -194,28 +195,37 @@ function research(){
  <section class="panel"><h3>רכיבי המזון בגוף</h3><p>בכל בדיקה תמצאו המחשה קצרה. <a href="https://drive.google.com/file/d/1okTlqBX9hW5XoWAPjHAxDAxKGhZxB_ij/view?usp=drive_link" target="_blank" rel="noopener">לסרטון המבוא בדרייב</a> (נדרשת הרשאה לקובץ).</p></section>`;
 }
 function artFigure(src,alt,caption,kind=''){
- return `<figure class="visual visual-guide ${kind}"><img src="${src}" alt="${esc(alt)}" decoding="async"><figcaption>${esc(caption)}</figcaption></figure>`;
+ return `<figure class="visual visual-guide ${kind}"><img src="${src}" alt="${esc(alt)}" decoding="async">${caption?`<figcaption>${esc(caption)}</figcaption>`:''}</figure>`;
 }
 function model(t){
  const [alt,caption]=OVERVIEW_ART[t.id];
  return artFigure('assets/lab-visuals/'+t.id+'-0.webp',alt,caption,'visual-model');
 }
-function examImage(t,i){
- const [alt,caption]=STEPS_ART[t.id]?.[i]||[`המחשת שלב ${i+1}: ${t.steps[i]}`,i===7?'מסך להזנת תוצאות לדוגמה. הזינו רק תוצאות שקיבלתם.':'המחשה לשלב '+(i+1)];
- return artFigure(stageVisual(t.id,i),alt,caption,'visual-steps');
+function examImage(t,i,captioned=false){
+ const [alt,caption]=STEPS_ART[t.id]?.[i]||[`המחשת שלב ${i+1}: ${t.steps[i]}`,i===7?'המסך בתמונה להמחשה. הזינו רק תוצאות שקיבלתם.':'המחשה לשלב '+(i+1)];
+ return artFigure(stageVisual(t.id,i),alt,captioned?caption:'','visual-steps');
 }
-function sectionNo(n,t){return `<h3 class="section-title"><span class="stepno">${n}</span>${t}</h3>`;}
-function gear(t){return `<section class="panel">${sectionNo(3,'מה צריך על המגש?')}${list(t.tools)}<div class="notice">ביקורת חיובית: <b>${t.positive}</b> · ביקורת שלילית: <b>${t.negative}</b></div><div class="notice warn">${t.safety}</div></section>`;}
+function testTop(t){
+ return `<div class="flow-top"><span class="eyebrow">${t.name} · ${t.method}</span>${btn('לכל הבדיקות','nav:research','secondary')}</div>`;
+}
 function testBody(){
- const t=BY_TEST[currentTest], d=getRecord(t.id), show=d.pending?chip('ממתין לסנכרון','warn'):readyBadge(t);
- const upper=`<section class="panel lab-top" style="--accent:${t.color}"><div class="row between"><div><p class="eyebrow">${t.time} · ${esc(draft.names.join(', '))}</p><h2>${t.name} <small>· ${t.method}</small></h2></div>${show}</div><p>${t.question}</p><div class="subnav" style="margin:0">${['רקע והשערה','ציוד וביצוע','פענוח ודיווח'].map((n,i)=>`<button type="button" data-action="stage:${i}" class="${stage===i?'active':''}">${n}</button>`).join('')}</div></section>`;
- if(stage===0)return upper+`<div class="overview"><section class="panel">${sectionNo(1,'מה תפקיד הרכיב בגוף?')}<p>${t.bio}</p>${model(t)}</section><section class="panel">${sectionNo(2,'מה יקרה לדעתכם?')}<form id="guessForm" class="stack">${draft.foods.map((f,i)=>`<label>${FOOD[f]}<select id="guess${i}" required>${choiceOptions(GUESS,d.guesses[i])}</select></label>`).join('')}${formErr}<button class="btn" type="submit">שמירת השערות והמשך לציוד</button></form></section></div>`;
- if(stage===1)return upper+gear(t)+`<section class="panel">${sectionNo(4,'מבצעים את הבדיקה')}<div class="overview"><div><div class="notice"><strong>שלב ${step+1} מתוך ${t.steps.length}</strong><br>${t.steps[step]}</div>${examImage(t,step)}<div class="actions">${step?btn('הקודם','prevStep'):''}${step<t.steps.length-1?btn('לשלב הבא','nextStep','primary'):btn('לפענוח ודיווח','stage:2','primary')}</div>${t.id==='fat'&&step>=4? `<div class="actions">${btn('הנייר בייבוש, נחזור אליו','dry','ghost')}</div>`:''}</div><ol class="readthrough" aria-label="כל שלבי הבדיקה">${t.steps.map((s,i)=>`<li class="${step===i?'current':''}"><button class="stepno" type="button" style="border:0;cursor:pointer" data-action="goStep:${i}" aria-label="שלב ${i+1}">${i+1}</button><span>${s}</span></li>`).join('')}</ol></div></section>`;
- const judging=`<section class="panel">${sectionNo(5,'איך מפענחים?')}<div class="overview result-overview"><div>${t.colors.map(([h,k,v])=>`<div class="legend-line"><span class="swatch" style="background:${h}" aria-hidden="true"></span><span><b>${k}:</b> ${v}</span></div>`).join('')}<div class="notice">ביקורת חיובית: ${t.positive}. ביקורת שלילית: ${t.negative}. אם הביקורות אינן תקינות או שהצבע אינו חד־משמעי, בחרו ״תוצאה לא ברורה״.</div></div>${examImage(t,COMPARE_STEP[t.id])}</div></section>`;
- return upper+judging+`<section class="panel">${sectionNo(6,'מתעדים שתי תוצאות')}${t.id==='fat'?'<p class="notice warn">לפני הזנת התוצאה ודאו שנייר הבדיקה התייבש. אם הוא עדיין לח, חזרו לבדיקה בהמשך.</p>':''}
- <form id="resultForm" class="stack"><div class="fieldrow">${draft.foods.map((f,i)=>`<label>${FOOD[f]}<small>השערה: ${GUESS[d.guesses[i]]||'טרם סומנה'}</small><select id="res${i}" required>${choiceOptions(RESULT,d.results[i])}</select></label>`).join('')}</div>${formErr}
- <div class="actions"><button class="btn" type="submit">${mode==='live'?'שמירת הממצאים במאגר הכיתתי':'שמירת הממצאים'}</button>${btn('חזרה לבדיקות','nav:research')}<span id="saveState" class="chip ${d.saved?'good':d.pending?'warn':''}">${d.saved?'נשמר ✓':d.pending?'ממתין לחיבור':'טרם נשמר'}</span></div></form>
- <p id="queue" class="muted" style="margin-top:10px"></p></section>`;
+ const t=BY_TEST[currentTest],d=getRecord(t.id);
+ const last=t.steps.length-1;
+ const card=(body,cls='')=>`<section class="panel lab-flow ${cls}" style="--accent:${t.color}" aria-labelledby="flowTitle">${testTop(t)}${body}</section>`;
+ const title=text=>`<h1 id="flowTitle" tabindex="-1">${text}</h1>`;
+ const controls=(label,act,back='')=>`<div class="actions flow-actions">${btn(label,act,'primary')}${back?btn('חזרה','flowBack'):''}</div>`;
+ const counter=i=>`<p class="flow-count">שלב ${i+1} מתוך ${t.steps.length}</p>`;
+ if(phase==='intro')return card(`${title('מה תפקיד הרכיב בגוף?')}<p>${t.bio}</p><div class="flow-hero">${model(t)}</div>${controls('להשערה','flowNext')}`);
+ if(phase==='guess')return card(`${title('מה לדעתכם יקרה?')}<p>${t.question}</p><form id="guessForm" class="stack"><div class="fieldrow">${draft.foods.map((f,i)=>`<label>${FOOD[f]}<select id="guess${i}" required>${choiceOptions(GUESS,d.guesses[i])}</select></label>`).join('')}</div>${formErr}<div class="actions flow-actions"><button class="btn" type="submit">שמירה והמשך</button>${btn('חזרה','flowBack')}</div></form>`);
+ if(phase==='prep')return card(`${title('הכינו את הציוד')}${list(t.tools)}<p class="notice warn">${t.safety}</p>${controls('הציוד מוכן','flowNext','prep')}`);
+ if(phase==='perform'){
+  const note=t.id==='fat'&&step===6?`<p class="flow-hint">אם הנייר עדיין לח, חזרו אליו בהמשך.</p>`:'';
+  return card(`<div class="overview flow-step"><div>${counter(step)}${title(esc(INSTRUCTION[t.id][step]))}${note}<div class="actions flow-actions">${btn('ביצעתי שלב זה','flowNext','primary')}${btn('חזרה','flowBack')}${t.id==='fat'&&step===6?btn('עדיין לא יבש','pauseFat','ghost'):''}</div></div>${examImage(t,step)}</div>`,'flow-action-card');
+ }
+ if(phase==='legend')return card(`${title('השוו לביקורות')}<div class="overview flow-step"><div><p><b>חיובית:</b> ${t.positive} · <b>שלילית:</b> ${t.negative}</p>${t.colors.map(([h,k],i)=>`<div class="legend-line"><span class="swatch" style="background:${h}" aria-hidden="true"></span><span><b>${k}:</b> ${COLOR_HINT[t.id][i]}</span></div>`).join('')}${controls('להזנת התוצאות','flowNext','legend')}</div>${examImage(t,COMPARE_STEP[t.id],true)}</div>`);
+ return card(`${counter(last)}${title(esc(INSTRUCTION[t.id][last]))}<div class="overview flow-step"><div>
+ <form id="resultForm" class="stack"><div class="fieldrow">${draft.foods.map((f,i)=>`<label>${FOOD[f]}<select id="res${i}" required>${choiceOptions(RESULT,d.results[i])}</select></label>`).join('')}</div>${formErr}
+ <div class="actions flow-actions"><button class="btn" type="submit">שמירת התוצאות</button>${btn('חזרה','flowBack')}<span id="saveState" class="chip ${d.saved?'good':d.pending?'warn':''}">${d.saved?'נשמר ✓':d.pending?'ממתין לחיבור':'טרם נשמר'}</span></div></form><p id="queue" class="muted flow-hint"></p></div>${examImage(t,last)}</div>`);
 }
 function matrixCell(rows,food,test){
  if(!rows?.length)return '<span class="blank">טרם הוזן</span>';
@@ -269,21 +279,47 @@ function refreshEvidence(){
  }).join('');
 }
 function render(){
- header();main.innerHTML=screen==='locked'?locked():screen==='home'?welcome():screen==='join'?join():screen==='coach'?coach():screen==='host'?hostBody():tabs()+(tab==='test'?testBody():tab==='board'?boardBlock():tab==='meal'?meal():research());
+ header();main.innerHTML=screen==='locked'?locked():screen==='home'?welcome():screen==='join'?join():screen==='coach'?coach():screen==='host'?hostBody():tab==='test'?testBody():tabs()+(tab==='board'?boardBlock():tab==='meal'?meal():research());
  if(screen==='host'&&$('qr')&&typeof window.qrcode==='function'){
   const code=window.qrcode(0,'M');code.addData(roomLnk());code.make();$('qr').innerHTML=code.createSvgTag({cellSize:5,margin:12,scalable:true});
  }
  syncUI();
 }
+function focusFlow(){
+ const h=$('flowTitle');
+ if(h){h.focus({preventScroll:true});window.scrollTo(0,0);}else focusTop();
+}
 function openTest(id){
- if(!Object.hasOwn(BY_TEST,id))return;
- currentTest=id; const d=touchRecord();stage=d.stage||0;step=d.step||0;tab='test';render();focusTop();
+ if(screen!=='student'||!Object.hasOwn(BY_TEST,id))return;
+ currentTest=id;const s=workState(touchRecord(),BY_TEST[id]);phase=s.phase;step=s.step;tab='test';render();focusFlow();
 }
-function goStage(which){
- const d=touchRecord();if(which>0&&!d.guesses.every(Boolean)){notify('סמנו תחילה השערה נפרדת לכל מזון.');which=0;}
- stage=which;d.stage=stage;storeDraft();render();focusTop();
+function setFlow(next,i=step){
+ if(screen!=='student'||tab!=='test'||!currentTest)return;
+ const d=touchRecord();phase=next;step=i;d.flow=phase;d.step=step;storeDraft();render();focusFlow();
 }
-function nextStep(i){step=Math.max(0,Math.min(BY_TEST[currentTest].steps.length-1,i));touchRecord().step=step;storeDraft();render();focusTop();}
+function pauseFat(){
+ const d=touchRecord();d.drying=true;d.flow='perform';d.step=6;storeDraft();
+ tab='research';render();focusTop();notify('הנייר בייבוש. חזרו לבדיקת השומן כשהוא יבש.');
+}
+function advanceFlow(){
+ const t=BY_TEST[currentTest],d=touchRecord();
+ if(phase==='intro')return setFlow('guess');
+ if(phase==='prep')return setFlow('perform',0);
+ if(phase==='legend')return setFlow('report');
+ if(phase!=='perform')return;
+ const next=afterWorkStep(t,step);
+ if(next==='pause')return pauseFat();
+ if(t.id==='fat'&&step===6)d.drying=false;
+ if(next==='legend')return setFlow('legend');
+ setFlow('perform',step+1);
+}
+function rewindFlow(){
+ if(phase==='guess')return setFlow('intro');
+ if(phase==='prep')return setFlow('guess');
+ if(phase==='perform')return step?setFlow('perform',step-1):setFlow('prep',0);
+ if(phase==='legend')return setFlow('perform',BY_TEST[currentTest].steps.length-2);
+ if(phase==='report')return setFlow('legend',BY_TEST[currentTest].steps.length-2);
+}
 function csv(){
  const rows=host?Object.values(host.records):snap.records;
  const data=['שמות פרטיים,מזון,בדיקה,תוצאה,השערה',...rows.map(r=>[host?.teams[r.team]?.names?.join(', ')||labelFor(r.team,snap.teams),FOOD[r.food],BY_TEST[r.test].name,RESULT[r.result],GUESS[r.guess]||''].map(s=>'"'+String(s).replaceAll('"','""')+'"').join(','))];
@@ -298,7 +334,7 @@ document.addEventListener('click',async e=>{
   if(a==='leave'&&screen==='host'&&!confirm('סגירת מסך המדריך תנתק את הטאבלטים. הנתונים יישארו בדפדפן ותוכלו לחזור לסבב. לצאת?'))return;
   closeNet();active(null);mode='';net='idle';joinOptions={};menu(teacherPage?'coach':'home');
  }else if(a==='join'&&studentInvite&&!teacherPage){mode='live';menu('join');}
- else if(a==='demo'&&!teacherPage){mode='demo';joinOptions={names:'נועה, אורי',a:'bread',b:'apple'};menu('join');}
+ else if(a==='demo'&&!teacherPage){mode='demo';joinOptions={names:'נועה ואורי',a:'bread',b:'apple'};menu('join');}
  else if(a==='newRoom')startRoom(roomCode());
  else if(a==='resume'){const c=load('lastHost','');if(ROOM.test(c))startRoom(c);}
  else if(a==='resumeCode'&&ROOM.test(v))startRoom(v);
@@ -311,13 +347,10 @@ document.addEventListener('click',async e=>{
  }else if(a==='csv')csv();
  else if(a==='nav'){tab=v;render();focusTop();}
  else if(a==='test')openTest(v);
- else if(a==='stage')goStage(Number(v));
- else if(a==='prevStep')nextStep(step-1);
- else if(a==='nextStep')nextStep(step+1);
- else if(a==='goStep')nextStep(Number(v));
- else if(a==='dry'){
-  const d=touchRecord();d.drying=true;d.stage=1;d.step=6;storeDraft();tab='research';render();focusTop();notify('הושאר לייבוש. חזרו לפענוח כתם השומן בסיום הבדיקות האחרות.');
- }else if(a==='switchTeam'){closeNet();active(null);joinOptions={names:draft.names.join(', '),a:draft.foods[0],b:draft.foods[1]};menu('join');}
+ else if(a==='flowNext'&&screen==='student'&&tab==='test')advanceFlow();
+ else if(a==='flowBack'&&screen==='student'&&tab==='test')rewindFlow();
+ else if(a==='pauseFat'&&screen==='student'&&tab==='test'&&currentTest==='fat'&&phase==='perform'&&step===6)pauseFat();
+ else if(a==='switchTeam'){closeNet();active(null);joinOptions={names:draft.names.join(', '),a:draft.foods[0],b:draft.foods[1]};menu('join');}
 });
 document.addEventListener('input',e=>{
  const x=e.target;
@@ -336,12 +369,12 @@ document.addEventListener('submit',e=>{
  e.preventDefault();
  if(form.id==='joinForm'){
   const names=parseNames($('names').value),foods=[$('foodA').value,$('foodB').value],code=mode==='demo'?'DEMO':studentInvite?.code;
-  if(!names){error('כתבו עד חמישה שמות פרטיים, והפרידו ביניהם בפסיקים.');return;}
+  if(!names){error('כתבו את השמות הפרטיים של חברי הצוות.');return;}
   if(!foodsValid(foods)){error('בחרו שני מזונות שונים מהרשימה.');return;}
   if(!code){error('כדי להצטרף לסבב סרקו את הקוד שעל מסך הכיתה.');return;}
   begin(names,foods,code,mode==='demo'?'demo':'live');
  }else if(form.id==='guessForm'){
-  const d=touchRecord();d.guesses=[$('guess0').value,$('guess1').value];storeDraft();goStage(1);
+  const d=touchRecord();d.guesses=[$('guess0').value,$('guess1').value];if(!d.guesses.every(x=>Object.hasOwn(GUESS,x))){error('בחרו השערה לכל מזון.');return;}setFlow('prep',0);
  }else if(form.id==='resultForm'){
   const d=touchRecord();d.results=[$('res0').value,$('res1').value];
   if(!d.guesses.every(x=>Object.hasOwn(GUESS,x))){error('לפני השמירה מלאו גם את שתי ההשערות.');return;}

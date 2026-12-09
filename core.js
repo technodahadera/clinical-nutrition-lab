@@ -1,11 +1,11 @@
 import {BY_TEST,FOOD,RESULT,GUESS} from './data.js';
 export const ROOM=/^[A-Z2-9]{6}$/;
 export const teamValid=n=>(Number.isInteger(n)&&n>=1&&n<=30)||(typeof n==='string'&&/^[a-f0-9]{32}$/.test(n));
-export function parseNames(value){
+export function parseNames(value) {
  if(typeof value!=='string'||value.length>100)return null;
- const names=value.normalize('NFC').trim().split(/[,،;]+/).map(n=>n.trim());
- const first=/^\p{L}[\p{L}\p{M}׳’'־-]{0,23}$/u;
- return names.length>=1&&names.length<=5&&names.every(n=>first.test(n))?names:null;
+ const line=value.normalize('NFC').trim().replace(/\s+/gu,' ');
+ if(!/^\p{L}[\p{L}\p{M} ,،;.'’׳״\-־&/]*$/u.test(line))return null;
+ return [line];
 }
 export const labelFor=(team,order=[])=>{
  const known=order.indexOf(team);
