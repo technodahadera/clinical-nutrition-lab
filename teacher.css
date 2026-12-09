@@ -1,0 +1,85 @@
+/* Warm illustrated instructor theme, scoped to the instructor entry point. */
+body[data-role="teacher"] {
+ --ink:#37263f;--muted:#614a60;--line:#edcebb;--blue:#983d53;--shadow:0 8px 24px #783f4420;
+ color:var(--ink);
+ background:radial-gradient(ellipse at 8% 2%,#ffe3cc 0%,transparent 42%),radial-gradient(ellipse at 94% 27%,#f1e2fa 0%,transparent 38%),#fff8ed;
+}
+body[data-role="teacher"] .top{background:#fff3e7;color:var(--ink);box-shadow:0 4px 17px #7a43561b;border-bottom:1px solid #f0d2bd}
+body[data-role="teacher"] .brand,body[data-role="teacher"] .brand small{color:var(--ink)}
+body[data-role="teacher"] .brand img{filter:drop-shadow(0 3px 0 #d6a5b7);border-radius:11px}
+body[data-role="teacher"] .top .chip{background:#eed9ef;color:#4b2e58}
+body[data-role="teacher"] .panel{background:#fffdf8;border-radius:22px;border-color:#efd3c0}
+body[data-role="teacher"] .foot{border-color:#edcebb}
+body[data-role="teacher"] .btn.primary{background:#983d53;color:#fff;box-shadow:0 3px 0 #742b43;border-color:#983d53}
+body[data-role="teacher"] .btn.secondary{background:#fffdf8;border-color:#e6bda9;color:#512c46}
+body[data-role="teacher"] .btn.ghost{background:#f8e7f4;color:#53325c;border-color:#eacfe7}
+body[data-role="teacher"] .btn:focus-visible{outline-color:#634496}
+body[data-role="teacher"] .eyebrow{color:#8b3549}
+body[data-role="teacher"] .teacher-pill{display:inline-flex;align-items:center;gap:.3em;align-self:flex-start;border-radius:100px;background:#f7dbeb;color:#73304d;padding:4px 12px;font-weight:700;font-size:.86rem}
+body[data-role="teacher"] .teacher-hero{padding:0;display:grid;align-items:stretch;grid-template-columns:1fr 1.12fr;overflow:hidden;background:linear-gradient(145deg,#fff5dd,#ffddd2 75%,#f4d9eb);border:1px solid #f2c4af}
+body[data-role="teacher"] .teacher-hero-copy{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:clamp(19px,3.7vw,43px)}
+body[data-role="teacher"] .teacher-hero-copy h1{color:#49263f;margin:0;font-size:clamp(2rem,4.6vw,3.9rem);line-height:1.03}
+body[data-role="teacher"] .teacher-hero-copy p{max-width:32ch;margin:0;font-size:1.03rem}
+body[data-role="teacher"] .teacher-hero-copy .actions{margin-top:6px}
+body[data-role="teacher"] .teacher-art{position:relative;min-height:220px;isolation:isolate}
+body[data-role="teacher"] .teacher-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 48%;display:block}
+body[data-role="teacher"] .teacher-notes{border-inline-start:5px solid #cc8f7e}
+body[data-role="teacher"] .teacher-live-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:14px}
+body[data-role="teacher"] .teacher-live-hero{grid-template-columns:1fr .95fr}
+body[data-role="teacher"] .teacher-live-hero .teacher-hero-copy{padding:clamp(14px,2.25vw,27px)}
+body[data-role="teacher"] .teacher-live-hero h1{font-size:clamp(1.65rem,3.2vw,2.55rem)}
+body[data-role="teacher"] .teacher-stats{gap:6px}
+body[data-role="teacher"] .teacher-stats .chip{background:#fff0da;color:#653f2a}
+body[data-role="teacher"] .teacher-stats .chip.good{background:#e2f1de;color:#244b30}
+body[data-role="teacher"] .teacher-join{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;background:linear-gradient(155deg,#fffaf1,#f9e5f2)}
+body[data-role="teacher"] .teacher-join h2{color:#4e2c49;font-size:clamp(1.2rem,2.3vw,1.65rem)}
+body[data-role="teacher"] .teacher-join .qr{background:#fff;padding:8px;min-width:0;border:2px solid #e4bfda;border-radius:16px;justify-self:center;align-self:center;box-shadow:0 4px 0 #ecd2e3}
+body[data-role="teacher"] .teacher-join .qr svg{width:clamp(140px,15vw,195px);height:auto;aspect-ratio:1}
+body[data-role="teacher"] .teacher-actionbar{margin:0 0 16px;padding:11px 15px;background:#fff0df}
+body[data-role="teacher"] .roster-panel{border-inline-start:5px solid #d98c84}
+body[data-role="teacher"] .teacher-section-title{display:flex;gap:12px;align-items:center}
+body[data-role="teacher"] .teacher-section-title>span,body[data-role="teacher"] .teacher-team-name>span,body[data-role="teacher"] .teacher-empty>span{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:14px;background:linear-gradient(150deg,#ffe9b9,#ffc693);box-shadow:inset 0 2px 2px #fffb,inset 0 -3px 3px #ad5b3625,0 3px 0 #edaf91;color:#853f49}
+body[data-role="teacher"] .teacher-section-title h2,body[data-role="teacher"] .teacher-section-title p{margin:0}
+body[data-role="teacher"] .teacher-empty{display:flex;align-items:center;gap:12px;border:1px dashed #dfb6a3;border-radius:15px;padding:14px;margin-top:13px;background:#fff5e8;color:#62455a}
+body[data-role="teacher"] .teacher-empty>span{width:28px;height:28px;border-radius:10px}
+body[data-role="teacher"] .teacher-empty p{margin:0}
+body[data-role="teacher"] .roster-grid li{--team-light:#fff4d9;--team-edge:#ead1a5;--team-fill:#aa566a;background:linear-gradient(150deg,#fffefa,var(--team-light));border-color:var(--team-edge);border-radius:15px;box-shadow:0 3px 0 var(--team-edge);padding:12px}
+body[data-role="teacher"] .roster-grid li:nth-child(4n+2){--team-light:#ffe9e3;--team-edge:#efc6ba;--team-fill:#a24557}
+body[data-role="teacher"] .roster-grid li:nth-child(4n+3){--team-light:#f5e9fc;--team-edge:#ddc7ea;--team-fill:#775397}
+body[data-role="teacher"] .roster-grid li:nth-child(4n){--team-light:#e7f3e3;--team-edge:#cfdfc4;--team-fill:#4b7252}
+body[data-role="teacher"] .teacher-team-name{display:flex;align-items:center;gap:8px}
+body[data-role="teacher"] .teacher-team-name h3{color:#4e2d49;margin:0;min-width:0}
+body[data-role="teacher"] .teacher-team-name>span{width:27px;height:27px;border-radius:8px;background:var(--team-edge);box-shadow:inset 0 2px 2px #fff9}
+body[data-role="teacher"] .roster-grid li p{margin-top:7px}
+body[data-role="teacher"] .teacher-team-progress{display:flex;gap:4px;margin:9px 0}
+body[data-role="teacher"] .teacher-team-progress span{height:5px;border-radius:8px;background:var(--team-edge);flex:1}
+body[data-role="teacher"] .teacher-team-progress .done{background:var(--team-fill)}
+body[data-role="teacher"] .teacher-projection{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:linear-gradient(130deg,#fff0d1,#ffe1d4 65%,#f5e3f4)}
+body[data-role="teacher"] .teacher-projection h1{font-size:clamp(1.75rem,4vw,3rem);margin:0}
+body[data-role="teacher"] .teacher-projection .actions{margin:0}
+body[data-role="teacher"] .teacher-board{border-inline-start:5px solid #b994cf}
+body[data-role="teacher"] .matrix thead th{background:#f3e2f3;color:#4b2a56}
+body[data-role="teacher"] .matrix tbody th{background:#fff0de;color:#52394f}
+body[data-role="teacher"] .matrix tbody tr:nth-child(even){background:#fff7ed}
+body[data-role="teacher"] .matrix td,body[data-role="teacher"] .matrix th{border-bottom-color:#eeded3}
+body[data-role="teacher"] .matrix th,body[data-role="teacher"] .matrix td{font-size:.93rem}
+body[data-role="teacher"] .matrix .chip{white-space:normal}
+@media(max-width:950px){
+ body[data-role="teacher"] .teacher-live-grid{grid-template-columns:1fr;gap:0}
+ body[data-role="teacher"] .teacher-join .qr svg{width:146px}
+}
+@media(max-width:570px){
+ body[data-role="teacher"] .teacher-welcome,body[data-role="teacher"] .teacher-live-hero{grid-template-columns:1fr}
+ body[data-role="teacher"] .teacher-art{min-height:166px}
+ body[data-role="teacher"] .teacher-live-hero .teacher-art{min-height:145px}
+ body[data-role="teacher"] .teacher-join{gap:8px;padding:12px}
+ body[data-role="teacher"] .teacher-join .qr svg{width:112px}
+}
+@media print{
+ body[data-role="teacher"]{background:#fff}
+ body[data-role="teacher"] .teacher-actionbar,body[data-role="teacher"] .teacher-art{display:none!important}
+}
+.teacher-project-title{display:flex;align-items:center;gap:14px;min-width:0}
+body[data-role="teacher"] .teacher-projection .teacher-art{width:76px;min-width:76px;height:70px;min-height:70px;border-radius:14px;overflow:hidden;box-shadow:0 3px 0 #e9bfa8}
+body[data-role="teacher"] .teacher-projection .teacher-art img{object-position:50% 39%}
+@media(max-width:550px){body[data-role="teacher"] .teacher-projection .teacher-art{width:55px;min-width:55px;height:58px;min-height:58px}}
