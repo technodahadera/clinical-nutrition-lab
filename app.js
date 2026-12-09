@@ -32,10 +32,11 @@ const roomLnk=()=>{const x=new URL('students.html',location.href);x.hash='join='
 const namesVisible=()=>teacherPage&&teacherOpen&&screen==='host'&&(project?showProjectedNames:showRoster);
 const displayNames=(t)=>namesVisible()&&host?.teams[t]?.names?.length?host.teams[t].names.join(', '):labelFor(t,snap.teams);
 let screen=teacherPage?'locked':studentInvite?'join':'home', tab='research', mode=studentInvite?'live':'', room='', net='idle', host=null, draft=null, snap={records:[],teams:[],revision:-1}, peer=null, conn=null, peers=new Map(), initTimer=0, retryTimer=0, noticeTimer=0, gen=0, currentTest='', phase='intro', step=0, project=false, joinOptions={};
-let draftKey='';
+let draftKey='', returnAfterAck='';
 function notify(msg){clearTimeout(noticeTimer);toast.textContent=msg;toast.hidden=false;noticeTimer=setTimeout(()=>toast.hidden=true,5200);}
 function error(msg){if($('formError'))$('formError').textContent=msg;else notify(msg);}
 function focusTop(){main.focus({preventScroll:true});window.scrollTo(0,0);}
+function returnToTests(){tab='research';render();focusTop();}
 function menu(to){if(teacherPage&&!teacherOpen&&to!=='locked')return;screen=to;render();focusTop();}
 const getRecord=(tid)=>draft?.tests?.[tid]||{guesses:['',''],results:['',''],saved:false,pending:null,step:0,flow:'intro'};
 const touchRecord=()=>draft.tests[currentTest]??=(getRecord(currentTest));
@@ -55,10 +56,16 @@ function syncUI(){
  if($('teamCount'))$('teamCount').textContent=snap.teams.length;
  if($('rosterRows'))$('rosterRows').innerHTML=rosterList();
  if($('waiting'))$('waiting').textContent=net==='online'?'':'הנתונים המוצגים הם העדכון האחרון. אין חיבור חי כרגע.';
- if($('queue'))$('queue').textContent=Object.values(draft?.tests||{}).some(x=>x.pending)?'יש ממצאים שמורים במכשיר שטרם נקלטו בכיתה.':'';
+ if($('queue'))$('queue').textContent=Object.values(draft?.tests||{}).some(x=>x.pending&&x.pending.req!==returnAfterAck)?'יש ממצאים שמורים במכשיר שטרם נקלטו בכיתה.':'';
  refreshTable();
  if(screen==='student'&&tab==='meal')refreshEvidence();
- if($('progressCards'))$('progressCards').innerHTML=cards();
+ if($('progressCards')){
+  $('progressCards').innerHTML=cards();
+  const done=TESTS.filter(t=>getRecord(t.id).saved).length, progress=$('testProgress');
+  $('testProgressSummary').textContent=done+' מתוך '+TESTS.length+' הושלמו';
+  progress.setAttribute('aria-valuenow',done);
+  progress.firstElementChild.style.width=done/TESTS.length*100+'%';
+ }
 }
 function maybeReconnect(current){
  if(current!==gen||mode!=='live'&&screen!=='host')return;
@@ -134,6 +141,9 @@ function startStudent(reconnect=false){
    }
    if(m.type==='ack'){
      const v=draft.tests[m.test];if(v?.pending?.req!==m.req)return;v.saved=!v.submittedColors||v.submittedColors.every((c,i)=>c===v.colorsSeen?.[i]);v.pending=null;storeDraft();
+     const shouldReturn=returnAfterAck===m.req;
+     if(shouldReturn)returnAfterAck='';
+     if(v.saved&&shouldReturn&&screen==='student'&&tab==='test'&&phase==='report'&&currentTest===m.test)returnToTests();
      if(v.saved)notify('שתי התוצאות נקלטו במאגר הכיתתי.');
      if(v.saved&&tab==='test'&&currentTest===m.test){const out=$('saveState');if(out){out.textContent='נקלט במאגר הכיתתי ✓';out.className='chip good';}}syncUI();
    }
@@ -160,6 +170,7 @@ async function startRoom(code){
  finally{opening=false;}
 }
 function begin(names,foods,code,kind,team=ident()){
+ returnAfterAck='';
  if(teacherPage||kind==='live'&&studentInvite?.code!==code)return;
  closeNet();mode=kind;room=code;draftKey='team:'+kind+':'+code+':'+team;
  draft=load(draftKey,null)||{team,names,foods,token:ident(),tests:{},meal:{caseId:CASES[0].id,foods:['',''],reason:'',saved:false},cache:null};
@@ -196,7 +207,7 @@ function readyBadge(t){const d=getRecord(t.id); if(d.pending)return chip('ממת
 function cards(){return TESTS.map(t=>`<button type="button" class="testcard" style="--accent:${t.color}" data-action="test:${t.id}"><span class="ic" aria-hidden="true">${t.symbol}</span><strong>${t.name}</strong><small>${t.method}</small><span>${readyBadge(t)}</span></button>`).join('');}
 function research(){
  const done=TESTS.filter(t=>getRecord(t.id).saved).length;
- return `<section class="panel lab-top"><div class="row between"><div><p class="eyebrow">${esc(draft.names.join(', '))} · מעבדת חקר המזון</p><h2>ארבע בדיקות לשתי דגימות</h2></div>${chip(`${done} מתוך 4 הושלמו`,'info')}</div><p>מזון א׳: <b>${FOOD[draft.foods[0]]}</b> · מזון ב׳: <b>${FOOD[draft.foods[1]]}</b></p><div class="progress" role="progressbar" aria-label="בדיקות שהושלמו" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="4"><span style="width:${done*25}%"></span></div><p id="queue" class="muted"></p>${mode==='live'&&net==='taken'?btn('חזרה לטופס ההרשמה','switchTeam','danger'):''}</section>
+ return `<section class="panel lab-top"><div class="row between"><div><p class="eyebrow">${esc(draft.names.join(', '))} · מעבדת חקר המזון</p><h2>ארבע בדיקות לשתי דגימות</h2></div>${chip(`<span id="testProgressSummary">${done} מתוך 4 הושלמו</span>`,'info')}</div><p>מזון א׳: <b>${FOOD[draft.foods[0]]}</b> · מזון ב׳: <b>${FOOD[draft.foods[1]]}</b></p><div class="progress" id="testProgress" role="progressbar" aria-label="בדיקות שהושלמו" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="4"><span style="width:${done*25}%"></span></div><p id="queue" class="muted"></p>${mode==='live'&&net==='taken'?btn('חזרה לטופס ההרשמה','switchTeam','danger'):''}</section>
  <section class="card-grid four" id="progressCards" aria-label="בדיקות המעבדה">${cards()}</section><div class="notice">זכרו: ״לא זוהה״ פירושו שלא זיהינו את הרכיב בתנאי הבדיקה. הוא אינו הוכחה שהרכיב לא נמצא במזון.</div>
  <section class="panel"><h3>רכיבי המזון בגוף</h3><p>בכל בדיקה תמצאו המחשה קצרה. <a href="https://drive.google.com/file/d/1okTlqBX9hW5XoWAPjHAxDAxKGhZxB_ij/view?usp=drive_link" target="_blank" rel="noopener">לסרטון המבוא בדרייב</a> (נדרשת הרשאה לקובץ).</p></section>`;
 }
@@ -435,13 +446,22 @@ document.addEventListener('submit',e=>{
     d.submittedColors=[...d.colorsSeen];
     d.pending={type:'save',test:currentTest,results:[...d.results],guesses:[...d.guesses],req:ident()};
     d.saved=false;
-    if(!storeDraft())notify('השמירה המקומית אינה זמינה. השאירו את המסך פתוח עד לקליטת התוצאה.');
-    $('saveState').textContent=net==='online'?'שולח למאגר…':'נשמר במכשיר, ממתין לחיבור';$('saveState').className='chip warn';flush();syncUI();
+    if(storeDraft()){
+     returnAfterAck='';returnToTests();
+     notify(net==='online'?'התוצאות נשמרו במכשיר ונשלחות למאגר הכיתתי.':'התוצאות נשמרו במכשיר ויישלחו כשהחיבור יחזור.');
+    }else{
+     returnAfterAck=d.pending.req;
+     error('לא ניתן לשמור במכשיר. השאירו את המסך פתוח עד שהמאגר הכיתתי יאשר את הקליטה.');
+     $('saveState').textContent=net==='online'?'ממתינים לקליטה במאגר…':'ממתינים לחיבור';$('saveState').className='chip warn';
+    }
+    flush();
   } else {
-    d.saved=true;d.pending=null;storeDraft();
+    d.saved=true;d.pending=null;
     const own=draft.foods.map((f,i)=>({team:draft.team,food:f,test:currentTest,result:d.results[i],guess:d.guesses[i]}));
-    snap={...snap,teams:snap.teams.includes(draft.team)?snap.teams:[...snap.teams,draft.team],records:snap.records.filter(r=>r.team!==draft.team||r.test!==currentTest).concat(own),revision:snap.revision+1};draft.cache=snap;storeDraft();
-    render();notify('הממצאים נשמרו בתרגול.');
+    const next={...snap,teams:snap.teams.includes(draft.team)?snap.teams:[...snap.teams,draft.team],records:snap.records.filter(r=>r.team!==draft.team||r.test!==currentTest).concat(own),revision:snap.revision+1};
+    draft.cache=next;
+    if(!storeDraft()){draft.cache=snap;d.saved=false;error('לא ניתן לשמור את הממצאים במכשיר. נסו שוב.');return;}
+    snap=next;returnToTests();notify('הממצאים נשמרו בתרגול.');
   }
  }else {
   const d=draft.meal;
