@@ -1,7 +1,14 @@
 import {GUESS} from './data.js?v=observations1';
 
-export const FAT_DRY_STEP=4;
+export const FAT_DRY_STEP=5;
 export function migrateLabFlow(d,id){
+ if(id==='fat'&&!d.fatReferencesVersion){
+  if(!d.saved&&!d.pending&&d.flow==='perform'&&(d.step>=2||d.drying)){
+   // Earlier sheets had no reference zones. Re-mark any unfinished sheet instead of skipping the comparison.
+   d.step=1;d.drying=false;d.observationFlowVersion=1;
+  }
+  d.fatReferencesVersion=1;
+ }
  if(id==='sugar'){
   if(d.sugarFlowVersion===2)return;
   if(d.flow==='legend'||d.flow==='perform'&&d.step>=4){d.flow='report';d.step=3;}

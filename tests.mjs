@@ -12,7 +12,7 @@ function active(){
 test('12 selectable foods, four complete guides, three fictional meal options',()=>{
  assert.equal(FOODS.length,12);
  assert.equal(TESTS.length,4);
- for(const t of TESTS){assert.ok(t.steps.length>=4);assert.ok(t.tools.length>=7);assert.doesNotMatch(t.steps.join(' '),/ביקורת|ביקורות/);}
+ for(const t of TESTS){assert.ok(t.steps.length>=4);assert.ok(t.tools.length>=6);assert.doesNotMatch(t.steps.join(' '),/ביקורת|ביקורות/);}
  assert.ok(CASES.every(c=>c.tests.length===2));assert.ok(ROOM.test(roomCode()));assert.equal(foodsValid(['bread','bread']),false);
  assert.equal(foodsValid(['bread','toString']),false);assert.equal(teamValid(31),false);
 });
@@ -103,7 +103,7 @@ test('flow keeps a completed report and substitutes the new screen for legacy co
  assert.deepEqual(workState({flow:'perform',step:3,guesses:['yes','']},fat),{phase:'intro',step:0});
  assert.deepEqual(workState({stage:2,step:0,guesses,saved:true},protein),{phase:'report',step:0});
  assert.equal(afterWorkStep(fat,FAT_DRY_STEP-1),'pause');
- for(const [id,oldStep,drying,phase,newStep] of [['fat',6,true,'perform',4],['protein',1,false,'perform',2],['starch',2,false,'report',2],['sugar',4,false,'report',3]]){
+ for(const [id,oldStep,drying,phase,newStep] of [['fat',6,true,'perform',1],['protein',1,false,'perform',2],['starch',2,false,'report',2],['sugar',4,false,'report',3]]){
   const d={flow:'perform',step:oldStep,guesses,drying};migrateLabFlow(d,id);migrateLabFlow(d,id);
   assert.deepEqual(workState(d,TESTS.find(t=>t.id===id)),{phase,step:newStep});
  }
@@ -130,4 +130,21 @@ test('hypothesis feedback is never scored and does not call unclear observations
  assert.equal(hypothesisStatus('no','yes'),'different');
  assert.equal(hypothesisStatus('unclear','yes'),'noPrediction');
  assert.equal(hypothesisStatus('unclear','no'),'noPrediction');
+});
+
+test('fat references, built-in reagent tips, and Biuret quantities match the student flow',async()=>{
+ const {FAT_DRY_STEP,migrateLabFlow,afterWorkStep}=await import('./student-flow.js');
+ const [fat,protein,starch,sugar]=TESTS;
+ for(const t of TESTS)assert.match(t.question,/האם להשערתכם המזונות שקיבלתם מכילים/);
+ assert.match(fat.steps[1],/מזון א׳, מזון ב׳, שמן ומים/);
+ assert.match(fat.steps[2],/טיפת שמן.*טיפת מים/);
+ assert.equal(afterWorkStep(fat,FAT_DRY_STEP-1),'pause');
+ assert.equal(afterWorkStep(fat,FAT_DRY_STEP),'report');
+ const d={flow:'perform',step:FAT_DRY_STEP,drying:true,fatReferencesVersion:1,observationFlowVersion:1};
+ migrateLabFlow(d,'fat');
+ assert.equal(d.step,FAT_DRY_STEP);
+ assert.equal(d.drying,true);
+ assert.match(protein.steps[2],/לכל מבחנה 20 טיפות ביורט A ו־20 טיפות ביורט B/);
+ assert.doesNotMatch(protein.steps[2],/מדריך/);
+ for(const t of [protein,starch,sugar])assert(t.tools.some(x=>/טפטפ.+מובנ/.test(x)));
 });

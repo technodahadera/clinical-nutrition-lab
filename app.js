@@ -1,10 +1,10 @@
 import {OBSERVATIONS,observedResult,hypothesisStatus} from './lab-observation.js?v=3';
-import {workState,afterWorkStep,migrateLabFlow,FAT_DRY_STEP} from './student-flow.js?v=4';
-import {OVERVIEW_ART,STEPS_ART,stageVisual} from './visual-guide.js?v=4';
+import {workState,afterWorkStep,migrateLabFlow,FAT_DRY_STEP} from './student-flow.js?v=5';
+import {OVERVIEW_ART,STEPS_ART,stageVisual} from './visual-guide.js?v=5';
 import {RelayPeer} from './relay.js?v=roles1';
 import {createPair,digestHex,joinSecret,validInvite} from './secure.js?v=roles1';
 import {ACCESS_HASH} from './access.js?v=roles1';
-import {FOODS,FOOD,TESTS,BY_TEST,RESULT,GUESS,CASES} from './data.js?v=sugars1';
+import {FOODS,FOOD,TESTS,BY_TEST,RESULT,GUESS,CASES} from './data.js?v=refs1';
 import {ROOM,teamValid,parseNames,labelFor,foodsValid,ident,roomCode,readObj,newRoom,publicState,register,save,byCell,verdict} from './core.js?v=flow1';
 const main=document.querySelector('#main'),bar=document.querySelector('#session'), toast=document.querySelector('#toast');
 const key='technoda-nutrition-lab-v1/', fragment=new URLSearchParams(location.hash.slice(1));
@@ -287,13 +287,13 @@ function visualReport(id,d){
 }
 function equipmentTray(t){
  const common=['samples','board','knife'], extras={
-  sugar:['goggles','tubes','rack','reagent','dropper'],
-  fat:['paper','pencil','spread','drying'],
-  protein:['goggles','tubes','rack','reagents','dropper'],
-  starch:['goggles','dishes','reagent','dropper']
+  sugar:['goggles','tubes','rack','reagent'],
+  fat:['paper','pencil','spread','drying','oil','water','dropper'],
+  protein:['goggles','tubes','rack','reagents'],
+  starch:['goggles','dishes','reagent']
  };
- const labels=t.id==='sugar'?['דגימות מזון','קרש חיתוך קטן','סכין פלסטיק חד־פעמית','משקפי מגן','מבחנות מסומנות','מעמד למבחנות','תמיסת בנדיקט','טפטפת']:t.tools;
- return `<figure class="sugar-tray tray-kind-${t.id}" aria-label="מגש הציוד: ${t.name}"><img src="assets/lab-visuals/${t.id==='sugar'?'benedict':t.id}-tray.svg" alt="" width="720" height="565">${[...common,...extras[t.id]].map((k,i)=>`<span class="tray-label tray-${k}">${labels[i]}</span>`).join('')}</figure>`;
+ const labels=t.id==='sugar'?['דגימות מזון','קרש חיתוך קטן','סכין פלסטיק חד־פעמית','משקפי מגן','מבחנות מסומנות','מעמד למבחנות','בנדיקט עם טפטפת מובנית']:t.tools;
+ return `<figure class="sugar-tray tray-kind-${t.id}" aria-label="מגש הציוד: ${t.name}"><img src="assets/lab-visuals/${t.id==='sugar'?'benedict':t.id}-tray.svg?v=refs1" alt="" width="720" height="565">${[...common,...extras[t.id]].map((k,i)=>`<span class="tray-label tray-${k}">${labels[i]}</span>`).join('')}</figure>`;
 }
 function testBody(){
  const t=BY_TEST[currentTest],d=getRecord(t.id);
@@ -303,11 +303,14 @@ function testBody(){
  const controls=(label,act,back='')=>`<div class="actions flow-actions">${btn(label,act,'primary')}${back?btn('חזרה','flowBack'):''}</div>`;
  const counter=i=>`<p class="flow-count">שלב ${i+1} מתוך ${t.steps.length}</p>`;
  if(phase==='intro')return card(`${title('מה תפקיד הרכיב בגוף?')}<p>${t.bio}</p><div class="flow-hero">${model(t)}</div>${controls('להשערה','flowNext')}`);
- if(phase==='guess')return card(`${title('מה לדעתכם יקרה?')}<p>${t.question}</p><form id="guessForm" class="stack"><div class="fieldrow">${draft.foods.map((f,i)=>`<label>${FOOD[f]}<select id="guess${i}" required>${choiceOptions(GUESS,d.guesses[i])}</select></label>`).join('')}</div>${formErr}<div class="actions flow-actions"><button class="btn" type="submit">שמירה והמשך</button>${btn('חזרה','flowBack')}</div></form>`);
+ if(phase==='guess')return card(`${title(esc(t.question))}<p>בחרו השערה לכל מזון בנפרד.</p><form id="guessForm" class="stack"><div class="fieldrow">${draft.foods.map((f,i)=>`<label>${FOOD[f]}<select id="guess${i}" required>${choiceOptions(GUESS,d.guesses[i])}</select></label>`).join('')}</div>${formErr}<div class="actions flow-actions"><button class="btn" type="submit">שמירה והמשך</button>${btn('חזרה','flowBack')}</div></form>`);
  if(phase==='prep')return card(`${title('הכינו את מגש הציוד')}${equipmentTray(t)}<p class="flow-hint">${t.id==='sugar'?'הרכיבו משקפי מגן. אין לטעום מהדגימות.':t.safety}</p>${controls('הציוד מוכן','flowNext','prep')}`,'flow-sugar-prep');
  if(phase==='perform'){
   const note=step===0?`<p class="flow-hint">על קרש החיתוך, <b>בסכין חד־פעמית מפלסטיק בלבד</b>. הפרידו בין הדגימות. דגימה נוזלית לא חותכים.</p>`:
-   t.id==='fat'&&step===2?`<p class="flow-hint">השתמשו בכלי מריחה נפרד לכל דגימה.</p>`:
+   t.id==='fat'&&step===2?`<p class="flow-hint">השתמשו בטפטפת אחת לשמן ובטפטפת אחרת למים.</p>`:
+   t.id==='fat'&&step===3?`<p class="flow-hint">השתמשו בכלי מריחה נפרד לכל דגימה.</p>`:
+   t.id==='fat'&&step===FAT_DRY_STEP?`<p class="flow-hint">כתם שקוף־למחצה שנשאר כמו בדוגמת השמן יכול להעיד על שומן. טיפת המים אמורה להתייבש בלי להשאיר כתם שקוף.</p>`:
+   t.id==='protein'&&step===2?`<p class="flow-hint">טפטפו ישירות מהבקבוקונים, עם משקפי מגן ובהשגחת מדריך.</p>`:
    t.id==='fat'&&step===FAT_DRY_STEP-1?`<p class="flow-hint">בזמן הייבוש תוכלו להמשיך לבדיקה אחרת.</p>`:
    t.id==='sugar'&&step===3?`<p class="flow-hint"><b>ממתינים לאישור המדריך.</b> לא נוגעים בפלטה או במבחנות החמות.</p>`:'';
   return card(`<div class="overview flow-step"><div>${counter(step)}${title(esc(t.steps[step]))}${note}<div class="actions flow-actions">${btn('ביצעתי שלב זה','flowNext','primary')}${btn('חזרה','flowBack')}${t.id==='fat'&&step===FAT_DRY_STEP?btn('עדיין לא יבש','pauseFat','ghost'):''}</div></div>${examImage(t,step)}</div>`,'flow-action-card');
